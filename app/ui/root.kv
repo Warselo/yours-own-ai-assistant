@@ -1,0 +1,39 @@
+<MenuButton@ToggleButton>:
+    group: "menu"
+    allow_no_selection: False
+    size_hint_y: None
+    height: dp(44)
+    background_normal: ""
+    background_down: ""
+    background_color: (0.23, 0.43, 0.96, 1) if self.state == "down" else (0.11, 0.12, 0.15, 1)
+
+<RootView>:
+    canvas.before:
+        Color:
+            rgba: 0.06, 0.07, 0.08, 1
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    BoxLayout:
+        orientation: "vertical"
+        size_hint_x: None
+        width: dp(130)
+        padding: dp(12), dp(12), 0, dp(12)
+        spacing: dp(8)
+        MenuButton:
+            text: "Чат"
+            state: "down"
+            on_release: screens.current = "chat"
+        MenuButton:
+            text: "Настройки"
+            on_release: screens.current = "settings"
+        Widget:
+
+    ScreenManager:
+        id: screens
+        Screen:
+            name: "chat"
+            ChatRoot:
+        SettingsScreen:
+            name: "settings"

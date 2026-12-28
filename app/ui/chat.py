@@ -16,6 +16,7 @@ from app.ui.widgets.code_block import CodeBlock
 from app.ui.widgets.selectable_text import SelectableText
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
+from app.ui.root import RootView
 
 
 class ChatBubble(Label):
@@ -65,6 +66,8 @@ class ChatRoot(BoxLayout):
         super().__init__(**kwargs)
         self.voice = Voice()
         self.history = load_history()
+
+    def on_kv_post(self, base_widget):
         for message in self.history[-20:]:
             self.add_message(message["content"], message["role"] == "user")
 
@@ -131,4 +134,4 @@ class ChatApp(App):
     desktop = platform != "android"
 
     def build(self):
-        return ChatRoot()
+        return RootView()
