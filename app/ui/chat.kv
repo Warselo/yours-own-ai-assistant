@@ -6,21 +6,17 @@
 #:set ACCENT hex("#3b6ef5")
 #:set TEXT hex("#f2f3f5")
 
-<ChatBubble>:
-    size_hint: None, None
-    padding: dp(14), dp(10)
-    font_size: "15sp"
-    color: TEXT
-    halign: "left"
-
 <Message>:
     anchor_x: "right" if self.mine else "left"
     size_hint_y: None
-    height: bubble.height
-    ChatBubble:
-        id: bubble
-        text: root.text
-        max_width: root.width * 0.78
+    height: body.height
+    BoxLayout:
+        id: body
+        orientation: "vertical"
+        size_hint: None, None
+        width: root.width * 0.85 if root.has_code else min(root.natural_width, root.width * 0.78)
+        height: self.minimum_height
+        spacing: dp(6)
         canvas.before:
             Color:
                 rgba: ACCENT if root.mine else PANEL
@@ -53,6 +49,8 @@
     ScrollView:
         id: scroll
         do_scroll_x: False
+        scroll_type: ["bars"] if app.desktop else ["bars", "content"]
+        bar_width: dp(6)
         BoxLayout:
             id: messages
             orientation: "vertical"

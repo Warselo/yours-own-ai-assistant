@@ -6,7 +6,13 @@ from kivy.properties import BooleanProperty, ListProperty, NumericProperty, Stri
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
+from kivy.core.text import Label as CoreLabel
+from kivy.metrics import dp, sp
+from kivy.utils import platform
 
+from app.ui.markdown import split_blocks
+from app.ui.widgets.code_block import CodeBlock
+from app.ui.widgets.selectable_text import SelectableText
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
 
@@ -32,6 +38,20 @@ class ChatBubble(Label):
 class Message(AnchorLayout):
     text = StringProperty()
     mine = BooleanProperty(False)
+    has_code = BooleanProperty(False)
+    natural_width = NumericProperty(0)
+
+    def on_kv_post(self, base_widget):
+        label = CoreLabel(font_size=sp(15))
+        widest = max(label.get_extents(line)[0] for line in self.text.split("\n"))
+        self.natural_width = widest + dp(34)
+        for is_code, language, content in split_blocks(self.text):
+            if is_code:
+                self.has_code = True
+                block = CodeBlock(code=content, language=language)
+            else:
+                block = SelectableText(text=content)
+            self.ids.body.add_widget(block)
 
 
 class ChatRoot(BoxLayout):
@@ -77,6 +97,7 @@ class ChatRoot(BoxLayout):
 
 class ChatApp(App):
     title = "Мой ассистент"
+    desktop = platform != "android"
 
     def build(self):
         return ChatRoot()
