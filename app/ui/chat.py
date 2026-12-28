@@ -2,68 +2,60 @@ from threading import Thread
 
 from kivy.app import App
 from kivy.clock import Clock
+from kivy.properties import BooleanProperty, ListProperty, NumericProperty, StringProperty
+from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
-from kivy.uix.button import Button
 from kivy.uix.label import Label
-from kivy.uix.scrollview import ScrollView
-from kivy.uix.spinner import Spinner
-from kivy.uix.textinput import TextInput
-from kivy.utils import escape_markup
-from kivy.metrics import dp
 
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
 
 
-class ChatApp(App):
-    title = "Мой ассистент"
+class ChatBubble(Label):
+    max_width = NumericProperty(400)
 
-    def build(self):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        refit = Clock.create_trigger(self.fit, -1)
+        self.bind(text=refit, max_width=refit, font_size=refit)
+        refit()
+
+    def fit(self, *args):
+        self.text_size = (None, None)
+        self.texture_update()
+        if self.texture_size[0] > self.max_width:
+            self.text_size = (self.max_width, None)
+            self.texture_update()
+        self.size = self.texture_size
+
+
+class Message(AnchorLayout):
+    text = StringProperty()
+    mine = BooleanProperty(False)
+
+
+class ChatRoot(BoxLayout):
+    model_names = ListProperty(list(MODELS))
+    busy = BooleanProperty(False)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
         self.history = load_history()
-        root = BoxLayout(orientation="vertical", padding=dp(10), spacing=dp(10))
-
-        self.model = Spinner(text="gemma", values=list(MODELS), size_hint_y=None, height=dp(44))
-        root.add_widget(self.model)
-
-        scroll = ScrollView()
-        self.messages = BoxLayout(orientation="vertical", size_hint_y=None, spacing=dp(12))
-        self.messages.bind(minimum_height=self.messages.setter("height"))
-        scroll.add_widget(self.messages)
-        self.scroll = scroll
-        root.add_widget(scroll)
-
-        row = BoxLayout(size_hint_y=None, height=dp(44), spacing=dp(10))
-        self.input = TextInput(multiline=False, hint_text="Напишите сообщение")
-        self.input.bind(on_text_validate=self.send)
-        self.button = Button(text="Отправить", size_hint_x=None, width=dp(130))
-        self.button.bind(on_release=self.send)
-        row.add_widget(self.input)
-        row.add_widget(self.button)
-        root.add_widget(row)
-
         for message in self.history[-20:]:
-            name = "Вы" if message["role"] == "user" else "Агент"
-            self.add_message(name, message["content"])
-        return root
+            self.add_message(message["content"], message["role"] == "user")
 
-    def add_message(self, name, text):
-        label = Label(
-            text=f"[b]{name}:[/b] {escape_markup(text)}",
-            markup=True, size_hint_y=None, halign="left", valign="top",
-        )
-        label.bind(width=lambda w, width: setattr(w, "text_size", (width, None)))
-        label.bind(texture_size=lambda w, size: setattr(w, "height", size[1]))
-        self.messages.add_widget(label)
-        Clock.schedule_once(lambda dt: setattr(self.scroll, "scroll_y", 0), 0.1)
+    def add_message(self, text, mine):
+        self.ids.messages.add_widget(Message(text=text, mine=mine))
+        Clock.schedule_once(lambda dt: setattr(self.ids.scroll, "scroll_y", 0), 0.1)
 
-    def send(self, *args):
-        text = self.input.text.strip()
-        if not text or self.button.disabled:
+    def send(self):
+        text = self.ids.input.text.strip()
+        if not text or self.busy:
             return
-        self.input.text = ""
-        self.button.disabled = True
-        self.add_message("Вы", text)
-        Thread(target=self.think, args=(text, self.model.text), daemon=True).start()
+        self.ids.input.text = ""
+        self.busy = True
+        self.add_message(text, True)
+        Thread(target=self.think, args=(text, self.ids.model.text), daemon=True).start()
 
     def think(self, text, model):
         try:
@@ -73,11 +65,18 @@ class ChatApp(App):
         Clock.schedule_once(lambda dt: self.show(text, answer, ok))
 
     def show(self, text, answer, ok):
-        self.add_message("Агент", answer)
+        self.add_message(answer, False)
         if ok:
             self.history += [
                 {"role": "user", "content": text},
                 {"role": "assistant", "content": answer},
             ]
             save_history(self.history)
-        self.button.disabled = False
+        self.busy = False
+
+
+class ChatApp(App):
+    title = "Мой ассистент"
+
+    def build(self):
+        return ChatRoot()

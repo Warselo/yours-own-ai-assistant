@@ -1,0 +1,88 @@
+#:import dp kivy.metrics.dp
+#:import hex kivy.utils.get_color_from_hex
+
+#:set BACKGROUND hex("#0f1115")
+#:set PANEL hex("#1c1f26")
+#:set ACCENT hex("#3b6ef5")
+#:set TEXT hex("#f2f3f5")
+
+<ChatBubble>:
+    size_hint: None, None
+    padding: dp(14), dp(10)
+    font_size: "15sp"
+    color: TEXT
+    halign: "left"
+
+<Message>:
+    anchor_x: "right" if self.mine else "left"
+    size_hint_y: None
+    height: bubble.height
+    ChatBubble:
+        id: bubble
+        text: root.text
+        max_width: root.width * 0.78
+        canvas.before:
+            Color:
+                rgba: ACCENT if root.mine else PANEL
+            RoundedRectangle:
+                pos: self.pos
+                size: self.size
+                radius: [dp(16)]
+
+<ChatRoot>:
+    orientation: "vertical"
+    padding: dp(12)
+    spacing: dp(10)
+    canvas.before:
+        Color:
+            rgba: BACKGROUND
+        Rectangle:
+            pos: self.pos
+            size: self.size
+
+    Spinner:
+        id: model
+        text: "gemma"
+        values: root.model_names
+        size_hint_y: None
+        height: dp(40)
+        background_normal: ""
+        background_color: PANEL
+        color: TEXT
+
+    ScrollView:
+        id: scroll
+        do_scroll_x: False
+        BoxLayout:
+            id: messages
+            orientation: "vertical"
+            size_hint_y: None
+            height: self.minimum_height
+            spacing: dp(8)
+
+    BoxLayout:
+        size_hint_y: None
+        height: dp(46)
+        spacing: dp(8)
+        TextInput:
+            id: input
+            multiline: False
+            hint_text: "Напишите сообщение"
+            font_size: "15sp"
+            background_normal: ""
+            background_active: ""
+            background_color: PANEL
+            foreground_color: TEXT
+            cursor_color: TEXT
+            padding: dp(12), (self.height - self.line_height) / 2
+            on_text_validate: root.send()
+        Button:
+            text: "Думаю..." if root.busy else "Отправить"
+            disabled: root.busy
+            size_hint_x: None
+            width: dp(120)
+            background_normal: ""
+            background_disabled_normal: ""
+            background_color: ACCENT
+            color: TEXT
+            on_release: root.send()
