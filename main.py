@@ -1,28 +1,11 @@
-import json
-from pathlib import Path
-
-import ollama
-
-HISTORY_FILE = Path(__file__).parent / "data" / "history.json"
-MODEL = "gemma4:12b"
-SYSTEM = "Ты личный помощник Евгения. Отвечай по-русски, просто и по делу."
-
-
-def load_history():
-    if HISTORY_FILE.exists():
-        return json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
-    return []
-
-
-def save_history(history):
-    HISTORY_FILE.parent.mkdir(exist_ok=True)
-    text = json.dumps(history, ensure_ascii=False, indent=2)
-    HISTORY_FILE.write_text(text, encoding="utf-8")
+from app.core.llm import MODELS, ask
+from app.core.memory import load_history, save_history
 
 
 def main():
     history = load_history()
-    print("Команды: /clear, /exit")
+    model = "gemma"
+    print("Команды: /model gemma|qwen, /clear, /exit")
 
     while True:
         text = input("\nВы: ").strip()
@@ -35,18 +18,24 @@ def main():
             save_history(history)
             print("Память очищена.")
             continue
+        if text.startswith("/model"):
+            name = text.removeprefix("/model").strip()
+            if name in MODELS:
+                model = name
+            print("Модель:", MODELS[model])
+            continue
 
-        user = {"role": "user", "content": text}
-        messages = [{"role": "system", "content": SYSTEM}, *history[-20:], user]
         try:
-            response = ollama.chat(model=MODEL, messages=messages)
+            answer = ask(history, text, model)
         except Exception as error:
             print("Ошибка Ollama:", error)
             continue
 
-        answer = response.message.content
         print("\nАгент:", answer)
-        history += [user, {"role": "assistant", "content": answer}]
+        history += [
+            {"role": "user", "content": text},
+            {"role": "assistant", "content": answer},
+        ]
         save_history(history)
 
 
