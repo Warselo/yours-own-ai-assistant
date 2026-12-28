@@ -6,10 +6,12 @@
 #:set ACCENT hex("#3b6ef5")
 #:set TEXT hex("#f2f3f5")
 
+
 <Message>:
     anchor_x: "right" if self.mine else "left"
     size_hint_y: None
     height: body.height
+
     BoxLayout:
         id: body
         orientation: "vertical"
@@ -24,6 +26,7 @@
                 pos: self.pos
                 size: self.size
                 radius: [dp(16)]
+
 
 <ChatRoot>:
     orientation: "vertical"
@@ -51,6 +54,7 @@
         do_scroll_x: False
         scroll_type: ["bars"] if app.desktop else ["bars", "content"]
         bar_width: dp(6)
+
         BoxLayout:
             id: messages
             orientation: "vertical"
@@ -62,6 +66,7 @@
         size_hint_y: None
         height: dp(46)
         spacing: dp(8)
+
         TextInput:
             id: input
             multiline: False
@@ -74,6 +79,7 @@
             cursor_color: TEXT
             padding: dp(12), (self.height - self.line_height) / 2
             on_text_validate: root.send()
+
         Button:
             text: "Думаю..." if root.busy else "Отправить"
             disabled: root.busy
@@ -84,3 +90,14 @@
             background_color: ACCENT
             color: TEXT
             on_release: root.send()
+
+        Button:
+            text: "Стоп" if root.recording else ("Слушаю..." if root.recognizing else "Голос")
+            disabled: root.recognizing
+            size_hint_x: None
+            width: dp(100)
+            background_normal: ""
+            background_disabled_normal: ""
+            background_color: (0.85, 0.25, 0.25, 1) if root.recording else PANEL
+            color: TEXT
+            on_release: root.toggle_mic()

@@ -1,4 +1,5 @@
 from threading import Thread
+from app.core.voice import Voice
 
 from kivy.app import App
 from kivy.clock import Clock
@@ -57,9 +58,12 @@ class Message(AnchorLayout):
 class ChatRoot(BoxLayout):
     model_names = ListProperty(list(MODELS))
     busy = BooleanProperty(False)
+    recording = BooleanProperty(False)
+    recognizing = BooleanProperty(False)
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
+        self.voice = Voice()
         self.history = load_history()
         for message in self.history[-20:]:
             self.add_message(message["content"], message["role"] == "user")
@@ -93,6 +97,33 @@ class ChatRoot(BoxLayout):
             ]
             save_history(self.history)
         self.busy = False
+
+    def toggle_mic(self):
+        try:
+            if not self.recording:
+                self.voice.start()
+                self.recording = True
+                return
+            self.recording = False
+            self.voice.stop()
+            self.recognizing = True
+            Thread(target=self.listen, daemon=True).start()
+        except Exception as error:
+            self.add_message(f"Ошибка микрофона: {error}", False)
+
+    def listen(self):
+        try:
+            text, error = self.voice.recognize(), ""
+        except Exception as exception:
+            text, error = "", f"Ошибка распознавания: {exception}"
+        Clock.schedule_once(lambda dt: self.put_text(text, error))
+
+    def put_text(self, text, error):
+        self.recognizing = False
+        if error:
+            self.add_message(error, False)
+        elif text:
+            self.ids.input.text = f"{self.ids.input.text} {text}".strip()
 
 
 class ChatApp(App):
