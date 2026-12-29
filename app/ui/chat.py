@@ -17,6 +17,7 @@ from app.ui.widgets.selectable_text import SelectableText
 from app.ui.widgets.rich_text import RichText
 from app.ui.widgets.input_field import InputField
 from app.ui.widgets.mode_spinner import ModeSpinner  # нужен для kv
+from app.core.config import custom_prompt
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
 from app.ui.root import RootView
@@ -104,8 +105,8 @@ class ChatRoot(BoxLayout):
         self.add_message(answer, False)
         if ok:
             self.history += [
-                {"role": "user", "content": text},
-                {"role": "assistant", "content": answer},
+                {"role": "user", "content": text, "prompt": custom_prompt()},
+                {"role": "assistant", "content": answer, "prompt": custom_prompt()},
             ]
             save_history(self.history)
         self.status = ""

@@ -9,6 +9,7 @@ from app.core.config import (
     set_internet, set_model, user_name,
 )
 from app.core.llm import MODELS
+from app.core.config import custom_prompt
 from app.ui.widgets.input_field import InputField  # нужен для kv
 
 Builder.load_file(str(Path(__file__).with_suffix(".kv")))
@@ -28,6 +29,8 @@ class SettingsScreen(Screen):
     def choose_model(self, name):
         self.model = name
         set_model(name)
+
+    custom_prompt = StringProperty(custom_prompt())
 
     def save_name(self, key, value):
         save(key, value.strip())

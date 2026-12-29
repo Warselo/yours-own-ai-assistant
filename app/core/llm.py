@@ -4,6 +4,7 @@ import ollama
 
 from app.core.config import assistant_name, internet_enabled, thinking_mode, user_name
 from app.tools.web import open_page, web_search
+from app.core.config import custom_prompt
 
 MODELS = {
     "gemma": "gemma4:12b",
@@ -46,9 +47,16 @@ def ask(history, text, model, status=lambda message: None):
         rules += f" Обращайся к пользователю так: {user_name()}."
     if deep:
         rules += f" {DEEP}"
+    if custom_prompt():
+        rules += f"\nПожелания пользователя, учитывай их в каждом ответе:\n{custom_prompt()}\n"
+    past = [
+        {"role": m["role"], "content": m["content"]}
+        for m in history
+        if m.get("prompt", "") == custom_prompt()
+    ]
     messages = [
         {"role": "system", "content": f"{SYSTEM} {rules} Сегодня {date.today()}."},
-        *history[-20:],
+        *past[-20:],
         {"role": "user", "content": text},
     ]
     stages = list(STAGES) if deep else []

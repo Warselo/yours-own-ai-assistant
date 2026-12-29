@@ -67,4 +67,20 @@
                 text: root.assistant_name
                 on_text: root.save_name("assistant_name", self.text)
 
-        Widget:
+        Label:
+            text: "Мой промпт"
+            size_hint_y: None
+            height: dp(28)
+            text_size: self.size
+            valign: "middle"
+        InputField:
+            text: root.custom_prompt
+            hint_text: "Например: отвечай кратко и всегда приводи пример"
+            font_size: "15sp"
+            padding: dp(12), dp(10)
+            background_normal: ""
+            background_active: ""
+            background_color: 0.11, 0.12, 0.15, 1
+            foreground_color: 0.95, 0.95, 0.96, 1
+            cursor_color: 0.95, 0.95, 0.96, 1
+            on_text: root.save_name("custom_prompt", self.text)

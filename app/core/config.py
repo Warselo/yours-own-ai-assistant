@@ -42,3 +42,7 @@ def assistant_name():
 
 def thinking_mode():
     return load().get("thinking", "Средний")
+
+
+def custom_prompt():
+    return load().get("custom_prompt", "").strip()
