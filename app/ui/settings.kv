@@ -1,3 +1,4 @@
+#:import webbrowser webbrowser
 <NameField@InputField>:
     multiline: False
     size_hint_x: None
@@ -44,6 +45,35 @@
                 background_normal: ""
                 background_color: 0.11, 0.12, 0.15, 1
                 on_text: root.choose_model(self.text)
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(44) if root.model == "Gemini 3.8 Flash" else 0
+            opacity: 1 if root.model == "Gemini 3.8 Flash" else 0
+            disabled: root.model != "Gemini 3.8 Flash"
+            Label:
+                text: "Ключ Gemini"
+                text_size: self.size
+                valign: "middle"
+            NameField:
+                id: gemini_key
+                password: True
+                hint_text: "Вставьте ключ"
+                text: root.gemini_key
+                on_text: root.save_name("gemini_key", self.text)
+
+        Label:
+            need: root.model == "Gemini 3.8 Flash" and not gemini_key.text
+            text: "Нет ключа? [ref=key][u]Получите бесплатно здесь[/u][/ref]: войдите в Google, нажмите Create API key и вставьте ключ в поле выше."
+            markup: True
+            font_size: "13sp"
+            color: 0.6, 0.62, 0.68, 1
+            size_hint_y: None
+            height: self.texture_size[1] if self.need else 0
+            opacity: 1 if self.need else 0
+            disabled: not self.need
+            text_size: self.width, None
+            on_ref_press: webbrowser.open("https://aistudio.google.com/apikey")
 
         BoxLayout:
             size_hint_y: None

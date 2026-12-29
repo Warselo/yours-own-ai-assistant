@@ -3,12 +3,14 @@ from datetime import date
 import ollama
 
 from app.core.config import assistant_name, internet_enabled, thinking_mode, user_name
+from app.core.gemini import ask_gemini
 from app.tools.web import open_page, web_search
 from app.core.config import custom_prompt
 
 MODELS = {
     "gemma": "gemma4:12b",
     "qwen": "qwen3:latest",
+    "Gemini 3.8 Flash": "gemini-3.8-flash",
 }
 TOOLS = {"web_search": web_search, "open_page": open_page}
 SYSTEM = (
@@ -78,6 +80,9 @@ def ask(history, text, model, status=lambda message: None, stream=lambda text: N
         *past[-20:],
         {"role": "user", "content": text},
     ]
+    if model == "Gemini 3.8 Flash":
+        tools = TOOLS if online else {}
+        return ask_gemini(MODELS[model], messages, tools, mode, status, stream)
     stages = list(STAGES) if deep else []
     draft = ""
     for _ in range(10):

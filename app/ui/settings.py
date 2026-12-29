@@ -9,6 +9,7 @@ from app.core.config import (
     set_internet, set_model, user_name,
 )
 from app.core.llm import MODELS
+from app.core.config import load
 from app.core.config import custom_prompt
 from app.ui.widgets.input_field import InputField  # нужен для kv
 
@@ -31,6 +32,8 @@ class SettingsScreen(Screen):
         set_model(name)
 
     custom_prompt = StringProperty(custom_prompt())
+
+    gemini_key = StringProperty(load().get("gemini_key", ""))
 
     def save_name(self, key, value):
         save(key, value.strip())
