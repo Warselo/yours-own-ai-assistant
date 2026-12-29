@@ -50,6 +50,14 @@
             height: self.minimum_height
             spacing: dp(8)
 
+    Label:
+        text: root.status
+        size_hint_y: None
+        height: dp(22) if root.status else 0
+        text_size: self.size
+        font_size: "13sp"
+        color: 0.6, 0.62, 0.68, 1
+
     BoxLayout:
         size_hint_y: None
         height: dp(46)

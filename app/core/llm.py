@@ -28,7 +28,7 @@ STAGES = [
 ]
 
 
-def ask(history, text, model):
+def ask(history, text, model, status=lambda message: None):
     mode = thinking_mode()
     deep = mode == "Глубокий"
     online = internet_enabled()
@@ -54,6 +54,14 @@ def ask(history, text, model):
     stages = list(STAGES) if deep else []
     draft = ""
     for _ in range(10):
+        if mode == "Быстрый":
+            status("Отвечаю…")
+        elif deep and len(stages) == 1:
+            status("Проверяю ответ…")
+        elif deep and not stages:
+            status("Пишу окончательный ответ…")
+        else:
+            status("Думаю…")
         response = ollama.chat(
             model=MODELS[model],
             messages=messages,
@@ -72,6 +80,7 @@ def ask(history, text, model):
             continue
         for call in message.tool_calls:
             name = call.function.name
+            status("Ищу в интернете…" if name == "web_search" else "Читаю страницу…")
             try:
                 if not internet_enabled():
                     raise RuntimeError("интернет выключен")

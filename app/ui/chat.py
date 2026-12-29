@@ -65,6 +65,7 @@ class ChatRoot(BoxLayout):
     busy = BooleanProperty(False)
     recording = BooleanProperty(False)
     recognizing = BooleanProperty(False)
+    status = StringProperty("")
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
@@ -88,9 +89,13 @@ class ChatRoot(BoxLayout):
         self.add_message(text, True)
         Thread(target=self.think, args=(text, model_name()), daemon=True).start()
 
+    def set_status(self, message):
+        # вызывается из фонового потока, а окно меняем только из главного
+        Clock.schedule_once(lambda dt: setattr(self, "status", message))
+
     def think(self, text, model):
         try:
-            answer, ok = ask(self.history, text, model), True
+            answer, ok = ask(self.history, text, model, self.set_status), True
         except Exception as error:
             answer, ok = f"Ошибка: {error}", False
         Clock.schedule_once(lambda dt: self.show(text, answer, ok))
@@ -103,6 +108,7 @@ class ChatRoot(BoxLayout):
                 {"role": "assistant", "content": answer},
             ]
             save_history(self.history)
+        self.status = ""
         self.busy = False
 
     def toggle_mic(self):
