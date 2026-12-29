@@ -30,3 +30,11 @@ def model_name():
 
 def set_model(name):
     save("model", name)
+
+
+def user_name():
+    return load().get("user_name", "")
+
+
+def assistant_name():
+    return load().get("assistant_name", "")

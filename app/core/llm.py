@@ -3,7 +3,7 @@ from datetime import date
 import ollama
 
 from app.tools.web import open_page, web_search
-from app.core.config import internet_enabled
+from app.core.config import assistant_name, internet_enabled, user_name
 
 MODELS = {
     "gemma": "gemma4:12b",
@@ -32,6 +32,10 @@ def ask(history, text, model):
         )
     else:
         rules = "Интернет выключен, ты не можешь искать и открывать ссылки."
+    if assistant_name():
+        rules += f" Тебя зовут {assistant_name()}."
+    if user_name():
+        rules += f" Обращайся к пользователю так: {user_name()}."
     messages = [
         {"role": "system", "content": f"{SYSTEM} {rules} Сегодня {date.today()}."},
         *history[-20:],

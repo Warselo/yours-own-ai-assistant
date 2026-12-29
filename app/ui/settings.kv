@@ -1,3 +1,15 @@
+<NameField@InputField>:
+    multiline: False
+    size_hint_x: None
+    width: dp(220)
+    font_size: "15sp"
+    padding: dp(10), (self.height - self.line_height) / 2
+    background_normal: ""
+    background_active: ""
+    background_color: 0.11, 0.12, 0.15, 1
+    foreground_color: 0.95, 0.95, 0.96, 1
+    cursor_color: 0.95, 0.95, 0.96, 1
+
 <SettingsScreen>:
     BoxLayout:
         orientation: "vertical"
@@ -11,10 +23,9 @@
                 text: "Интернет"
                 text_size: self.size
                 valign: "middle"
-                color: 0.95, 0.95, 0.96, 1
             Switch:
                 size_hint_x: None
-                width: dp(140)
+                width: dp(220)
                 active: root.internet
                 on_active: root.toggle_internet(self.active)
 
@@ -25,14 +36,35 @@
                 text: "Модель"
                 text_size: self.size
                 valign: "middle"
-                color: 0.95, 0.95, 0.96, 1
             Spinner:
                 text: root.model
                 values: root.model_names
                 size_hint_x: None
-                width: dp(140)
+                width: dp(220)
                 background_normal: ""
                 background_color: 0.11, 0.12, 0.15, 1
                 on_text: root.choose_model(self.text)
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(44)
+            Label:
+                text: "Как обращаться ко мне"
+                text_size: self.size
+                valign: "middle"
+            NameField:
+                text: root.user_name
+                on_text: root.save_name("user_name", self.text)
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(44)
+            Label:
+                text: "Как зовут ассистента"
+                text_size: self.size
+                valign: "middle"
+            NameField:
+                text: root.assistant_name
+                on_text: root.save_name("assistant_name", self.text)
 
         Widget:

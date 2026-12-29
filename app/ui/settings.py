@@ -4,8 +4,12 @@ from kivy.lang import Builder
 from kivy.properties import BooleanProperty, ListProperty, StringProperty
 from kivy.uix.screenmanager import Screen
 
-from app.core.config import internet_enabled, model_name, set_internet, set_model
+from app.core.config import (
+    assistant_name, internet_enabled, model_name, save,
+    set_internet, set_model, user_name,
+)
 from app.core.llm import MODELS
+from app.ui.widgets.input_field import InputField  # нужен для kv
 
 Builder.load_file(str(Path(__file__).with_suffix(".kv")))
 
@@ -14,6 +18,8 @@ class SettingsScreen(Screen):
     internet = BooleanProperty(internet_enabled())
     model = StringProperty(model_name())
     model_names = ListProperty(list(MODELS))
+    user_name = StringProperty(user_name())
+    assistant_name = StringProperty(assistant_name())
 
     def toggle_internet(self, enabled):
         self.internet = enabled
@@ -22,3 +28,6 @@ class SettingsScreen(Screen):
     def choose_model(self, name):
         self.model = name
         set_model(name)
+
+    def save_name(self, key, value):
+        save(key, value.strip())
