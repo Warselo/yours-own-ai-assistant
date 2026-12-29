@@ -4,13 +4,29 @@ from pathlib import Path
 PATH = Path(__file__).resolve().parents[2] / "data" / "settings.json"
 
 
-def internet_enabled():
+def load():
     try:
-        return json.loads(PATH.read_text(encoding="utf-8")).get("internet", True)
+        return json.loads(PATH.read_text(encoding="utf-8"))
     except (OSError, ValueError):
-        return True
+        return {}
+
+
+def save(key, value):
+    PATH.parent.mkdir(exist_ok=True)
+    PATH.write_text(json.dumps({**load(), key: value}), encoding="utf-8")
+
+
+def internet_enabled():
+    return load().get("internet", True)
 
 
 def set_internet(enabled):
-    PATH.parent.mkdir(exist_ok=True)
-    PATH.write_text(json.dumps({"internet": enabled}), encoding="utf-8")
+    save("internet", enabled)
+
+
+def model_name():
+    return load().get("model", "gemma")
+
+
+def set_model(name):
+    save("model", name)

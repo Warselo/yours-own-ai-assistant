@@ -2,6 +2,7 @@
     BoxLayout:
         orientation: "vertical"
         padding: dp(20)
+        spacing: dp(12)
 
         BoxLayout:
             size_hint_y: None
@@ -13,8 +14,25 @@
                 color: 0.95, 0.95, 0.96, 1
             Switch:
                 size_hint_x: None
-                width: dp(90)
+                width: dp(140)
                 active: root.internet
                 on_active: root.toggle_internet(self.active)
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(48)
+            Label:
+                text: "Модель"
+                text_size: self.size
+                valign: "middle"
+                color: 0.95, 0.95, 0.96, 1
+            Spinner:
+                text: root.model
+                values: root.model_names
+                size_hint_x: None
+                width: dp(140)
+                background_normal: ""
+                background_color: 0.11, 0.12, 0.15, 1
+                on_text: root.choose_model(self.text)
 
         Widget:

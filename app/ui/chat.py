@@ -18,6 +18,7 @@ from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
 from app.ui.root import RootView
 from app.ui.widgets.input_field import InputField
+from app.core.config import model_name
 
 
 class ChatBubble(Label):
@@ -83,7 +84,7 @@ class ChatRoot(BoxLayout):
         self.ids.input.text = ""
         self.busy = True
         self.add_message(text, True)
-        Thread(target=self.think, args=(text, self.ids.model.text), daemon=True).start()
+        Thread(target=self.think, args=(text, model_name()), daemon=True).start()
 
     def think(self, text, model):
         try:
