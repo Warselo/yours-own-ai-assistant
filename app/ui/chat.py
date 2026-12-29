@@ -18,6 +18,7 @@ from app.ui.widgets.rich_text import RichText
 from app.ui.widgets.input_field import InputField
 from app.ui.widgets.mode_spinner import ModeSpinner  # нужен для kv
 from app.core.config import custom_prompt
+from app.ui.widgets.live_message import LiveMessage
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
 from app.ui.root import RootView
@@ -71,6 +72,9 @@ class ChatRoot(BoxLayout):
     def __init__(self, **kwargs):
         super().__init__(**kwargs)
         self.voice = Voice()
+        self.live = None
+        self.partial = ""
+        self.refresh = Clock.create_trigger(self.show_partial, 0.1)
         self.history = load_history()
 
     def on_kv_post(self, base_widget):
@@ -94,14 +98,40 @@ class ChatRoot(BoxLayout):
         # вызывается из фонового потока, а окно меняем только из главного
         Clock.schedule_once(lambda dt: setattr(self, "status", message))
 
+    def set_partial(self, text):
+        self.partial = text
+        self.refresh()  # обновляем окно не чаще 10 раз в секунду
+
+    def show_partial(self, dt):
+        if not self.busy:
+            return
+        if not self.partial:
+            self.remove_live()
+            return
+        follow = self.ids.scroll.scroll_y < 0.05  # не мешаем читать выше
+        if self.live is None:
+            self.live = LiveMessage()
+            self.ids.messages.add_widget(self.live)
+            follow = True
+        self.status = "Пишу ответ…"
+        self.live.show(self.partial)
+        if follow:
+            Clock.schedule_once(lambda dt: setattr(self.ids.scroll, "scroll_y", 0))
+
+    def remove_live(self):
+        if self.live:
+            self.ids.messages.remove_widget(self.live)
+            self.live = None
+
     def think(self, text, model):
         try:
-            answer, ok = ask(self.history, text, model, self.set_status), True
+            answer, ok = ask(self.history, text, model, self.set_status, self.set_partial), True
         except Exception as error:
             answer, ok = f"Ошибка: {error}", False
         Clock.schedule_once(lambda dt: self.show(text, answer, ok))
 
     def show(self, text, answer, ok):
+        self.remove_live()
         self.add_message(answer, False)
         if ok:
             self.history += [

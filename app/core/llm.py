@@ -29,7 +29,26 @@ STAGES = [
 ]
 
 
-def ask(history, text, model, status=lambda message: None):
+def collect(chunks, show):
+    """Собирает ответ из кусочков и сразу показывает текст."""
+    content, thinking, calls = "", "", []
+    for chunk in chunks:
+        part = chunk.message
+        thinking += part.thinking or ""
+        calls += part.tool_calls or []
+        if part.content:
+            content += part.content
+            if show:
+                show(content)
+    if calls and show:
+        show("")  # это был не ответ, а шаг перед поиском
+    return ollama.Message(
+        role="assistant", content=content,
+        thinking=thinking or None, tool_calls=calls or None,
+    )
+
+
+def ask(history, text, model, status=lambda message: None, stream=lambda text: None):
     mode = thinking_mode()
     deep = mode == "Глубокий"
     online = internet_enabled()
@@ -70,14 +89,15 @@ def ask(history, text, model, status=lambda message: None):
             status("Пишу окончательный ответ…")
         else:
             status("Думаю…")
-        response = ollama.chat(
+        chunks = ollama.chat(
+            stream=True,
             model=MODELS[model],
             messages=messages,
             tools=list(TOOLS.values()) if online else None,
             think=mode != "Быстрый",
             options={"num_ctx": 32768 if deep else 16384},
         )
-        message = response.message
+        message = collect(chunks, None if stages else stream)
         messages.append(message)
         if not message.tool_calls:
             if len(stages) == len(STAGES):
