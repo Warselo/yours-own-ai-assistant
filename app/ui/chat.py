@@ -17,6 +17,7 @@ from app.ui.widgets.selectable_text import SelectableText
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
 from app.ui.root import RootView
+from app.ui.widgets.input_field import InputField
 
 
 class ChatBubble(Label):

@@ -67,18 +67,8 @@
         height: dp(46)
         spacing: dp(8)
 
-        TextInput:
+        InputField:
             id: input
-            multiline: False
-            hint_text: "Напишите сообщение"
-            font_size: "15sp"
-            background_normal: ""
-            background_active: ""
-            background_color: PANEL
-            foreground_color: TEXT
-            cursor_color: TEXT
-            padding: dp(12), (self.height - self.line_height) / 2
-            on_text_validate: root.send()
 
         Button:
             text: "Думаю..." if root.busy else "Отправить"

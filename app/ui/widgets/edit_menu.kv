@@ -1,0 +1,31 @@
+<MenuItem@Button>:
+    background_normal: ""
+    background_disabled_normal: ""
+    background_color: 0.15, 0.16, 0.2, 1
+
+<EditMenu>:
+    size_hint: None, None
+    size: dp(170), dp(180)
+    background: ""
+    background_color: 0, 0, 0, 0
+    overlay_color: 0, 0, 0, 0
+    BoxLayout:
+        orientation: "vertical"
+        MenuItem:
+            text: "Отменить"
+            disabled: root.readonly
+            on_release: root.run("do_undo")
+        MenuItem:
+            text: "Вырезать"
+            disabled: root.readonly
+            on_release: root.run("cut")
+        MenuItem:
+            text: "Копировать"
+            on_release: root.run("copy")
+        MenuItem:
+            text: "Вставить"
+            disabled: root.readonly
+            on_release: root.run("paste")
+        MenuItem:
+            text: "Выделить всё"
+            on_release: root.run("select_all")
