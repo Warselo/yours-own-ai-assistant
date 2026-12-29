@@ -1,0 +1,13 @@
+<ModeTip@Label>:
+    size_hint: None, None
+    text_size: dp(240), None
+    padding: dp(10), dp(8)
+    font_size: "13sp"
+    color: 0.95, 0.95, 0.96, 1
+    canvas.before:
+        Color:
+            rgba: 0.2, 0.22, 0.28, 1
+        RoundedRectangle:
+            pos: self.pos
+            size: self.size
+            radius: [dp(8)]

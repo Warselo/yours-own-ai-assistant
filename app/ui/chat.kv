@@ -1,17 +1,17 @@
 #:import dp kivy.metrics.dp
 #:import hex kivy.utils.get_color_from_hex
+#:import thinking_mode app.core.config.thinking_mode
+#:import save app.core.config.save
 
 #:set BACKGROUND hex("#0f1115")
 #:set PANEL hex("#1c1f26")
 #:set ACCENT hex("#3b6ef5")
 #:set TEXT hex("#f2f3f5")
 
-
 <Message>:
     anchor_x: "right" if self.mine else "left"
     size_hint_y: None
     height: body.height
-
     BoxLayout:
         id: body
         orientation: "vertical"
@@ -27,7 +27,6 @@
                 size: self.size
                 radius: [dp(16)]
 
-
 <ChatRoot>:
     orientation: "vertical"
     padding: dp(12)
@@ -38,13 +37,12 @@
         Rectangle:
             pos: self.pos
             size: self.size
-            
+
     ScrollView:
         id: scroll
         do_scroll_x: False
         scroll_type: ["bars"] if app.desktop else ["bars", "content"]
         bar_width: dp(6)
-
         BoxLayout:
             id: messages
             orientation: "vertical"
@@ -56,10 +54,18 @@
         size_hint_y: None
         height: dp(46)
         spacing: dp(8)
-
         InputField:
             id: input
-
+            multiline: False
+            hint_text: "Напишите сообщение"
+            font_size: "15sp"
+            background_normal: ""
+            background_active: ""
+            background_color: PANEL
+            foreground_color: TEXT
+            cursor_color: TEXT
+            padding: dp(12), (self.height - self.line_height) / 2
+            on_text_validate: root.send()
         Button:
             text: "Думаю..." if root.busy else "Отправить"
             disabled: root.busy
@@ -70,7 +76,6 @@
             background_color: ACCENT
             color: TEXT
             on_release: root.send()
-
         Button:
             text: "Стоп" if root.recording else ("Слушаю..." if root.recognizing else "Голос")
             disabled: root.recognizing
@@ -81,3 +86,12 @@
             background_color: (0.85, 0.25, 0.25, 1) if root.recording else PANEL
             color: TEXT
             on_release: root.toggle_mic()
+        ModeSpinner:
+            text: thinking_mode()
+            values: ["Быстрый", "Средний", "Глубокий"]
+            size_hint_x: None
+            width: dp(110)
+            background_normal: ""
+            background_color: PANEL
+            color: TEXT
+            on_text: save("thinking", self.text)

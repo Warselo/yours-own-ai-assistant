@@ -38,3 +38,7 @@ def user_name():
 
 def assistant_name():
     return load().get("assistant_name", "")
+
+
+def thinking_mode():
+    return load().get("thinking", "Средний")

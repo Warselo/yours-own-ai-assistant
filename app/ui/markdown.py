@@ -1,3 +1,9 @@
+import re
+
+from kivy.metrics import sp
+from kivy.utils import escape_markup
+
+
 def split_blocks(text):
     """Делит ответ на части: (это_код, язык, содержимое)."""
     blocks, lines, is_code, language = [], [], False, ""
@@ -11,3 +17,29 @@ def split_blocks(text):
         else:
             lines.append(line)
     return blocks
+
+
+def style(part):
+    part = re.sub(r"^(\s*)[*-] ", r"\1• ", part, flags=re.M)
+    part = re.sub(
+        r"^#{1,6} +(.+)$", rf"[b][size={int(sp(18))}]\1[/size][/b]", part, flags=re.M
+    )
+    part = re.sub(r"\*\*(?=\S)(.+?)(?<=\S)\*\*", r"[b]\1[/b]", part)
+    part = re.sub(r"(?<![*\w])\*(?=[^\s*])([^*\n]+?)(?<=\S)\*(?![*\w])", r"[i]\1[/i]", part)
+    return re.sub(r"~~(.+?)~~", r"[s]\1[/s]", part)
+
+
+def to_markup(text):
+    """Превращает разметку модели в теги Kivy."""
+    parts = re.split(r"`([^`\n]+)`", escape_markup(text))
+    # нечётные части стояли в `кавычках`: их не трогаем, только меняем шрифт
+    return "".join(
+        f"[font=RobotoMono-Regular]{p}[/font]" if i % 2 else style(p)
+        for i, p in enumerate(parts)
+    )
+
+
+def to_plain(text):
+    """Тот же текст без служебных символов и тегов."""
+    plain = re.sub(r"\[/?(b|i|s|font|size)(=[^\]]*)?\]", "", to_markup(text))
+    return plain.replace("&bl;", "[").replace("&br;", "]").replace("&amp;", "&")

@@ -14,10 +14,12 @@ from kivy.utils import platform
 from app.ui.markdown import split_blocks
 from app.ui.widgets.code_block import CodeBlock
 from app.ui.widgets.selectable_text import SelectableText
+from app.ui.widgets.rich_text import RichText
+from app.ui.widgets.input_field import InputField
+from app.ui.widgets.mode_spinner import ModeSpinner  # нужен для kv
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
 from app.ui.root import RootView
-from app.ui.widgets.input_field import InputField
 from app.core.config import model_name
 
 
@@ -54,7 +56,7 @@ class Message(AnchorLayout):
                 self.has_code = True
                 block = CodeBlock(code=content, language=language)
             else:
-                block = SelectableText(text=content)
+                block = RichText(source=content)  # здесь изменение
             self.ids.body.add_widget(block)
 
 
