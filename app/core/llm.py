@@ -4,15 +4,23 @@ import ollama
 
 from app.core.config import assistant_name, internet_enabled, thinking_mode, user_name
 from app.core.gemini import ask_gemini
+from app.core.config import load
+from app.core.openai_api import ask_openai
+from app.core import trace
 from app.tools.web import open_page, web_search
 from app.core.config import custom_prompt
 
 MODELS = {
-    "gemma": "gemma4:12b",
-    "qwen": "qwen3:latest",
+    "Gemma 4": "gemma4:12b",
+    "Qwen 3": "qwen3:latest",
+    "Gemini 4 Hydrogen": "gemini-4-hydrogen",
     "Gemini 3.8 Flash": "gemini-3.8-flash",
+    "Gemini 3.5 Flash-Lite": "gemini-3.5-flash-lite",
+    "Gemini 3.1 Flash-Lite": "gemini-3.1-flash-lite",
+    "Groq GPT-OSS 120B": "openai/gpt-oss-120b",
+    "OpenRouter Free": "openrouter/free",
 }
-TOOLS = {"web_search": web_search, "open_page": open_page}
+TOOLS = {"web_search": trace.traced(web_search), "open_page": trace.traced(open_page)}
 SYSTEM = (
     "Ты личный помощник. Отвечай по-русски, просто и по делу. "
     "Всё, что нужно копировать (код, команды терминала, готовые письма и тексты), "
@@ -21,14 +29,10 @@ SYSTEM = (
     "Если чего-то не знаешь или не нашёл, прямо скажи и не выдумывай."
 )
 DEEP = (
-    "Разбери задачу на части, рассмотри несколько вариантов решения, "
-    "сравни их и выбери лучший."
+    "Подойди к задаче основательно. Сам реши, нужно ли делить её на части, "
+    "сравнивать варианты, искать в интернете и перепроверять ответ."
 )
-STAGES = [
-    "Ты строгий проверяющий. Перечисли ошибки, пропуски и выдумки в своём "
-    "ответе. Проверь расчёты и код по шагам.",
-    "Напиши окончательный ответ с учётом замечаний, не упоминая проверку.",
-]
+STAGES = []  # обязательных проходов нет
 
 
 def collect(chunks, show):
@@ -37,11 +41,14 @@ def collect(chunks, show):
     for chunk in chunks:
         part = chunk.message
         thinking += part.thinking or ""
+        trace.think(part.thinking)
         calls += part.tool_calls or []
         if part.content:
             content += part.content
             if show:
                 show(content)
+    if calls:
+        trace.note(content)
     if calls and show:
         show("")  # это был не ответ, а шаг перед поиском
     return ollama.Message(
@@ -75,12 +82,31 @@ def ask(history, text, model, status=lambda message: None, stream=lambda text: N
         for m in history
         if m.get("prompt", "") == custom_prompt()
     ]
+    rules += (
+        f" Сейчас выбрана модель «{model}». Если спросят, какая ты модель, "
+        "называй её. Прошлые ответы в чате могли писать другие модели."
+    )
+    if online:
+        rules += (
+            " Сам решай, нужно ли перед действием коротко сказать, что собираешься "
+            "сделать. На простые вопросы отвечай сразу."
+        )
     messages = [
         {"role": "system", "content": f"{SYSTEM} {rules} Сегодня {date.today()}."},
         *past[-20:],
         {"role": "user", "content": text},
     ]
-    if model == "Gemini 3.8 Flash":
+    services = {
+        "Groq": ("https://api.groq.com/openai/v1/chat/completions", "groq_key"),
+        "OpenRouter": ("https://openrouter.ai/api/v1/chat/completions", "openrouter_key"),
+    }
+    service = model.split()[0]
+    if service in services:
+        url, key_name = services[service]
+        key = load().get(key_name, "").strip()
+        tools = TOOLS if online else {}
+        return ask_openai(url, key, MODELS[model], messages, tools, status, stream)
+    if model.startswith("Gemini"):
         tools = TOOLS if online else {}
         return ask_gemini(MODELS[model], messages, tools, mode, status, stream)
     stages = list(STAGES) if deep else []
@@ -94,13 +120,14 @@ def ask(history, text, model, status=lambda message: None, stream=lambda text: N
             status("Пишу окончательный ответ…")
         else:
             status("Думаю…")
+        trace.split()
         chunks = ollama.chat(
             stream=True,
             model=MODELS[model],
             messages=messages,
             tools=list(TOOLS.values()) if online else None,
             think=mode != "Быстрый",
-            options={"num_ctx": 32768 if deep else 16384},
+            options={"num_ctx": 32768 if deep else 16384, "num_predict": 8192},
         )
         message = collect(chunks, None if stages else stream)
         messages.append(message)
@@ -109,6 +136,8 @@ def ask(history, text, model, status=lambda message: None, stream=lambda text: N
                 draft = message.content  # первый ответ, запасной вариант
             if not stages:
                 return message.content or draft
+            trace.note("Черновик готов, проверяю его." if len(stages) == 2
+                       else "Исправляю и пишу окончательный ответ.")
             messages.append({"role": "user", "content": stages.pop(0)})
             continue
         for call in message.tool_calls:

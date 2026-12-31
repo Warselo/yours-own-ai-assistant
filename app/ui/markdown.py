@@ -16,7 +16,20 @@ def split_blocks(text):
             is_code, lines = not is_code, []
         else:
             lines.append(line)
-    return blocks
+    return [
+        (is_code, language, piece)
+        for is_code, language, content in blocks
+        for piece in ([content] if is_code else pieces(content))
+    ]
+
+
+def pieces(text, limit=3000):
+    parts = [""]
+    for line in text.split("\n"):
+        if parts[-1] and len(parts[-1]) + len(line) > limit:
+            parts.append("")
+        parts[-1] += ("\n" if parts[-1] else "") + line
+    return parts
 
 
 def style(part):

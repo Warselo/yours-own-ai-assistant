@@ -48,9 +48,9 @@
 
         BoxLayout:
             size_hint_y: None
-            height: dp(44) if root.model == "Gemini 3.8 Flash" else 0
-            opacity: 1 if root.model == "Gemini 3.8 Flash" else 0
-            disabled: root.model != "Gemini 3.8 Flash"
+            height: dp(44) if "Gemini" in root.model else 0
+            opacity: 1 if "Gemini" in root.model else 0
+            disabled: not "Gemini" in root.model
             Label:
                 text: "Ключ Gemini"
                 text_size: self.size
@@ -63,7 +63,7 @@
                 on_text: root.save_name("gemini_key", self.text)
 
         Label:
-            need: root.model == "Gemini 3.8 Flash" and not gemini_key.text
+            need: "Gemini" in root.model and not gemini_key.text
             text: "Нет ключа? [ref=key][u]Получите бесплатно здесь[/u][/ref]: войдите в Google, нажмите Create API key и вставьте ключ в поле выше."
             markup: True
             font_size: "13sp"
@@ -74,6 +74,58 @@
             disabled: not self.need
             text_size: self.width, None
             on_ref_press: webbrowser.open("https://aistudio.google.com/apikey")
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(44) if "Groq" in root.model else 0
+            opacity: 1 if "Groq" in root.model else 0
+            disabled: not "Groq" in root.model
+            spacing: dp(8)
+            Label:
+                text: "Ключ Groq"
+                text_size: self.size
+                valign: "middle"
+            Button:
+                text: "Получить ключ"
+                size_hint_x: None
+                width: dp(130)
+                on_release: webbrowser.open("https://console.groq.com/keys")
+            NameField:
+                password: True
+                hint_text: "Вставьте ключ"
+                text: root.groq_key
+                on_text: root.save_name("groq_key", self.text)
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(44) if "OpenRouter" in root.model else 0
+            opacity: 1 if "OpenRouter" in root.model else 0
+            disabled: not "OpenRouter" in root.model
+            spacing: dp(8)
+            Label:
+                text: "Ключ OpenRouter"
+                text_size: self.size
+                valign: "middle"
+            Button:
+                text: "Получить ключ"
+                size_hint_x: None
+                width: dp(130)
+                on_release: webbrowser.open("https://openrouter.ai/keys")
+            NameField:
+                password: True
+                hint_text: "Вставьте ключ"
+                text: root.openrouter_key
+                on_text: root.save_name("openrouter_key", self.text)
+
+        Label:
+            online: "Gemma" not in root.model and "Qwen" not in root.model
+            text: "Внимание: вопрос, последние сообщения чата, ваше имя и промпт уходят на серверы сервиса. Он может хранить их и использовать для проверки и обучения своих нейросетей. Не пишите пароли и личные данные. Gemma 4 и Qwen 3 работают только на вашем компьютере."
+            font_size: "13sp"
+            color: 0.95, 0.7, 0.3, 1
+            size_hint_y: None
+            text_size: self.width, None
+            height: self.texture_size[1] if self.online else 0
+            opacity: 1 if self.online else 0
 
         BoxLayout:
             size_hint_y: None

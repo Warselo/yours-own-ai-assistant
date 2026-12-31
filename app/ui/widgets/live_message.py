@@ -13,4 +13,5 @@ class LiveMessage(Label):
     """Ответ, который ещё пишется."""
 
     def show(self, text):
+        text = text[-3000:]
         self.text = to_markup(re.sub(r"(?m)^\s*```.*$\n?", "", text))

@@ -3,6 +3,7 @@ from functools import wraps
 from google import genai
 from google.genai import types
 
+from app.core import trace
 from app.core.config import load
 
 LEVELS = {"Быстрый": "low", "Средний": "medium", "Глубокий": "high"}
@@ -31,7 +32,8 @@ def ask_gemini(model, messages, tools, mode, status, stream):
     config = types.GenerateContentConfig(
         system_instruction=messages[0]["content"],
         tools=[with_status(t, status) for t in tools.values()] or None,
-        thinking_config=types.ThinkingConfig(thinking_level=LEVELS[mode]),
+        max_output_tokens=8192,
+        thinking_config=types.ThinkingConfig(thinking_level=LEVELS[mode], include_thoughts=mode != "Быстрый"),
     )
     status("Думаю…")
     answer = ""
@@ -41,6 +43,8 @@ def ask_gemini(model, messages, tools, mode, status, stream):
             candidate = chunk.candidates[0] if chunk.candidates else None
             parts = candidate.content.parts if candidate and candidate.content else None
             for part in parts or []:
+                if part.text and part.thought:
+                    trace.think(part.text)
                 if part.text and not part.thought:
                     answer += part.text
                     stream(answer)

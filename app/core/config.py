@@ -25,7 +25,7 @@ def set_internet(enabled):
 
 
 def model_name():
-    return load().get("model", "gemma")
+    return load().get("model", "Gemma 4")
 
 
 def set_model(name):

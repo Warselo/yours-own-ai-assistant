@@ -1,0 +1,83 @@
+"""Что ассистент делает во время одного запроса, по порядку."""
+from functools import wraps
+from time import monotonic
+
+started, mark, events = 0.0, 0.0, []
+stopping, fresh = False, True
+
+
+def start():
+    global started, mark, stopping, fresh
+    started = mark = monotonic()
+    stopping, fresh = False, True
+    events.clear()
+
+
+def stop():
+    global stopping
+    stopping = True
+
+
+def check():
+    if stopping:
+        raise RuntimeError("ответ остановлен вами")
+
+
+def split():
+    """Следующее размышление пойдёт в новый блок."""
+    global fresh
+    fresh = True
+
+
+def add(event):
+    global mark
+    events.append(event)
+    mark = monotonic()
+    split()
+
+
+def think(text):
+    global mark, fresh
+    check()
+    if not text:
+        return
+    if fresh:
+        events.append({"kind": "think", "text": "", "start": mark, "end": mark})
+        fresh = False
+    block = next(e for e in reversed(events) if e["kind"] == "think")
+    block["text"] += text
+    block["end"] = mark = monotonic()
+
+
+def note(text):
+    """Короткий текст между действиями."""
+    if text and text.strip():
+        add({"kind": "note", "text": text.strip()})
+
+
+def seconds():
+    return int(monotonic() - started)
+
+
+def traced(tool):
+    """Каждый вызов инструмента становится отдельной командой."""
+
+    @wraps(tool)
+    def run(*args, **kwargs):
+        global mark
+        label = "Поиск в интернете" if tool.__name__ == "web_search" else "Открыта страница"
+        value = next(iter([*args, *kwargs.values()]), "")
+        step = {"kind": "tool", "title": f"{label}: {value}", "details": "Выполняется…"}
+        add(step)
+        begin = monotonic()
+        try:
+            result = tool(*args, **kwargs)
+        except Exception as error:
+            step["details"] = f"Ошибка: {error}"
+            raise
+        mark = monotonic()
+        step["title"] += f" · {mark - begin:.1f} с"
+        step["details"] = result[:3000]
+        return result
+
+    return run

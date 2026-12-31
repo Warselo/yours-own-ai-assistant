@@ -19,6 +19,8 @@ from app.ui.widgets.input_field import InputField
 from app.ui.widgets.mode_spinner import ModeSpinner  # нужен для kv
 from app.core.config import custom_prompt
 from app.ui.widgets.live_message import LiveMessage
+from app.core import trace
+from app.ui.widgets.activity import ActivityView
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
 from app.ui.root import RootView
@@ -92,13 +94,20 @@ class ChatRoot(BoxLayout):
         self.ids.input.text = ""
         self.busy = True
         self.add_message(text, True)
+        trace.start()
+        self.activity = ActivityView()
+        self.ids.messages.add_widget(self.activity)
         Thread(target=self.think, args=(text, model_name()), daemon=True).start()
 
     def set_status(self, message):
         # вызывается из фонового потока, а окно меняем только из главного
         Clock.schedule_once(lambda dt: setattr(self, "status", message))
 
+    def stop(self):
+        trace.stop()
+
     def set_partial(self, text):
+        trace.check()
         self.partial = text
         self.refresh()  # обновляем окно не чаще 10 раз в секунду
 
@@ -132,6 +141,7 @@ class ChatRoot(BoxLayout):
 
     def show(self, text, answer, ok):
         self.remove_live()
+        self.activity.finish()
         self.add_message(answer, False)
         if ok:
             self.history += [
@@ -145,7 +155,8 @@ class ChatRoot(BoxLayout):
     def toggle_mic(self):
         try:
             if not self.recording:
-                self.voice.start()
+                self.before = self.ids.input.text  # что уже было набрано
+                self.voice.start(self.on_heard)
                 self.recording = True
                 return
             self.recording = False
@@ -154,6 +165,13 @@ class ChatRoot(BoxLayout):
             Thread(target=self.listen, daemon=True).start()
         except Exception as error:
             self.add_message(f"Ошибка микрофона: {error}", False)
+
+    def on_heard(self, text):
+        Clock.schedule_once(lambda dt: self.show_heard(text))
+
+    def show_heard(self, text):
+        if self.recording:
+            self.ids.input.text = f"{self.before} {text}".strip()
 
     def listen(self):
         try:
@@ -167,7 +185,7 @@ class ChatRoot(BoxLayout):
         if error:
             self.add_message(error, False)
         elif text:
-            self.ids.input.text = f"{self.ids.input.text} {text}".strip()
+            self.ids.input.text = f"{self.before} {text}".strip()
 
 
 class ChatApp(App):

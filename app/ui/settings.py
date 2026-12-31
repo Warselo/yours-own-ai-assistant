@@ -35,5 +35,8 @@ class SettingsScreen(Screen):
 
     gemini_key = StringProperty(load().get("gemini_key", ""))
 
+    groq_key = StringProperty(load().get("groq_key", ""))
+    openrouter_key = StringProperty(load().get("openrouter_key", ""))
+
     def save_name(self, key, value):
         save(key, value.strip())
