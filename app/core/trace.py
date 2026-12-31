@@ -1,13 +1,21 @@
 """Что ассистент делает во время одного запроса, по порядку."""
 from functools import wraps
+from threading import local
 from time import monotonic
 
 started, mark, events = 0.0, 0.0, []
 stopping, fresh = False, True
+current, request = 0, local()  # номер запроса: чтобы отличать брошенные
+
+
+def bind(number):
+    """Запоминает в фоновом потоке, какой запрос он выполняет."""
+    request.number = number
 
 
 def start():
-    global started, mark, stopping, fresh
+    global started, mark, stopping, fresh, current
+    current += 1
     started = mark = monotonic()
     stopping, fresh = False, True
     events.clear()
@@ -19,7 +27,7 @@ def stop():
 
 
 def check():
-    if stopping:
+    if stopping or getattr(request, "number", current) != current:
         raise RuntimeError("ответ остановлен вами")
 
 
@@ -31,6 +39,7 @@ def split():
 
 def add(event):
     global mark
+    check()
     events.append(event)
     mark = monotonic()
     split()

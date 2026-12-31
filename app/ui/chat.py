@@ -93,18 +93,26 @@ class ChatRoot(BoxLayout):
             return
         self.ids.input.text = ""
         self.busy = True
+        self.partial = ""
         self.add_message(text, True)
         trace.start()
         self.activity = ActivityView()
         self.ids.messages.add_widget(self.activity)
-        Thread(target=self.think, args=(text, model_name()), daemon=True).start()
+        Thread(target=self.think, args=(text, model_name(), trace.current), daemon=True).start()
 
     def set_status(self, message):
+        trace.check()
         # вызывается из фонового потока, а окно меняем только из главного
         Clock.schedule_once(lambda dt: setattr(self, "status", message))
 
     def stop(self):
+        # окно освобождаем сразу, а опоздавший ответ потом отбросим
         trace.stop()
+        self.remove_live()
+        self.activity.finish()
+        self.add_message("Ответ остановлен.", False)
+        self.status = ""
+        self.busy = False
 
     def set_partial(self, text):
         trace.check()
@@ -132,12 +140,18 @@ class ChatRoot(BoxLayout):
             self.ids.messages.remove_widget(self.live)
             self.live = None
 
-    def think(self, text, model):
+    def think(self, text, model, number):
+        trace.bind(number)
         try:
             answer, ok = ask(self.history, text, model, self.set_status, self.set_partial), True
         except Exception as error:
             answer, ok = f"Ошибка: {error}", False
-        Clock.schedule_once(lambda dt: self.show(text, answer, ok))
+
+        def finish(dt):
+            if number == trace.current and not trace.stopping:
+                self.show(text, answer, ok)
+
+        Clock.schedule_once(finish)
 
     def show(self, text, answer, ok):
         self.remove_live()
