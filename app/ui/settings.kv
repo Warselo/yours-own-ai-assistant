@@ -131,6 +131,19 @@
             size_hint_y: None
             height: dp(44)
             Label:
+                text: "Использование эмодзи"
+                text_size: self.size
+                valign: "middle"
+            Switch:
+                size_hint_x: None
+                width: dp(220)
+                active: root.emoji
+                on_active: root.toggle_emoji(self.active)
+
+        BoxLayout:
+            size_hint_y: None
+            height: dp(44)
+            Label:
                 text: "Как обращаться ко мне"
                 text_size: self.size
                 valign: "middle"

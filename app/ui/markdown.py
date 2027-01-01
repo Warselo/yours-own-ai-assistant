@@ -3,6 +3,8 @@ import re
 from kivy.metrics import sp
 from kivy.utils import escape_markup
 
+from app.core.emoji import with_emoji_font
+
 
 def split_blocks(text):
     """Делит ответ на части: (это_код, язык, содержимое)."""
@@ -46,10 +48,10 @@ def to_markup(text):
     """Превращает разметку модели в теги Kivy."""
     parts = re.split(r"`([^`\n]+)`", escape_markup(text))
     # нечётные части стояли в `кавычках`: их не трогаем, только меняем шрифт
-    return "".join(
+    return with_emoji_font("".join(
         f"[font=RobotoMono-Regular]{p}[/font]" if i % 2 else style(p)
         for i, p in enumerate(parts)
-    )
+    ))
 
 
 def to_plain(text):

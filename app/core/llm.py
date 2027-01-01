@@ -7,6 +7,8 @@ from app.core.gemini import ask_gemini
 from app.core.config import load
 from app.core.openai_api import ask_openai
 from app.core import trace
+from app.core.config import emoji_enabled
+from app.core.emoji import remove_emoji
 from app.tools.web import open_page, web_search
 from app.core.config import custom_prompt
 
@@ -57,7 +59,7 @@ def collect(chunks, show):
     )
 
 
-def ask(history, text, model, status=lambda message: None, stream=lambda text: None):
+def generate(history, text, model, status=lambda message: None, stream=lambda text: None):
     mode = thinking_mode()
     deep = mode == "Глубокий"
     online = internet_enabled()
@@ -91,6 +93,10 @@ def ask(history, text, model, status=lambda message: None, stream=lambda text: N
             " Сам решай, нужно ли перед действием коротко сказать, что собираешься "
             "сделать. На простые вопросы отвечай сразу."
         )
+    rules += (
+        " Можешь использовать уместные смайлики, но не много." if emoji_enabled()
+        else " Не используй смайлики и эмодзи, отвечай только текстом."
+    )
     messages = [
         {"role": "system", "content": f"{SYSTEM} {rules} Сегодня {date.today()}."},
         *past[-20:],
@@ -151,3 +157,11 @@ def ask(history, text, model, status=lambda message: None, stream=lambda text: N
                 result = f"Ошибка: {error}"
             messages.append({"role": "tool", "tool_name": name, "content": result})
     return draft or "Не получилось найти ответ. Уточните вопрос."
+
+
+def ask(history, text, model, status=lambda message: None, stream=lambda text: None):
+    if emoji_enabled():
+        return generate(history, text, model, status, stream)
+    # модель может не послушаться, поэтому смайлики ещё и вырезаем
+    answer = generate(history, text, model, status, lambda t: stream(remove_emoji(t)))
+    return remove_emoji(answer)

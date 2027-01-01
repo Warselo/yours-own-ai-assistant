@@ -9,5 +9,12 @@ from app.ui.widgets.shortcuts import Shortcuts
 Builder.load_file(str(Path(__file__).with_suffix(".kv")))
 
 
+# шрифт с буквами и смайликами, создаётся скриптом scripts/make_font.py
+EMOJI_FONT = Path(__file__).resolve().parents[3] / "assets" / "fonts" / "RobotoEmoji.ttf"
+
+
 class SelectableText(Shortcuts, RightClickMenu, TextInput):
-    pass
+    def __init__(self, **kwargs):
+        if EMOJI_FONT.exists():
+            kwargs.setdefault("font_name", str(EMOJI_FONT))
+        super().__init__(**kwargs)

@@ -46,3 +46,7 @@ def thinking_mode():
 
 def custom_prompt():
     return load().get("custom_prompt", "").strip()
+
+
+def emoji_enabled():
+    return load().get("emoji", True)

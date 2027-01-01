@@ -9,6 +9,7 @@ from app.core.config import (
     set_internet, set_model, user_name,
 )
 from app.core.llm import MODELS
+from app.core.config import emoji_enabled, save
 from app.core.config import load
 from app.core.config import custom_prompt
 from app.ui.widgets.input_field import InputField  # нужен для kv
@@ -37,6 +38,12 @@ class SettingsScreen(Screen):
 
     groq_key = StringProperty(load().get("groq_key", ""))
     openrouter_key = StringProperty(load().get("openrouter_key", ""))
+
+    emoji = BooleanProperty(emoji_enabled())
+
+    def toggle_emoji(self, enabled):
+        self.emoji = enabled
+        save("emoji", enabled)
 
     def save_name(self, key, value):
         save(key, value.strip())
