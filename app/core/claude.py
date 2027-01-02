@@ -2,6 +2,7 @@
 import anthropic
 
 from app.core import trace
+from app.tools.labels import status_for
 from app.core.openai_api import describe
 
 
@@ -39,7 +40,7 @@ def ask_claude(key, model, messages, tools, effort, status, stream):
         for block in message.content:
             if block.type != "tool_use":
                 continue
-            status("Ищу в интернете…" if block.name == "web_search" else "Читаю страницу…")
+            status(status_for(block.name))
             try:
                 result, failed = tools[block.name](**block.input), False
             except Exception as error:

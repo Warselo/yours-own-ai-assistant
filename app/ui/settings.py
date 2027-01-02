@@ -9,6 +9,7 @@ from app.core.config import (
     set_internet, set_model, user_name,
 )
 from app.core.llm import MODELS
+from app.core.config import files_enabled
 from app.core.paid import PAID_MODELS
 from app.ui.widgets.key_row import KeyRow  # нужен для kv
 from app.ui.widgets.section_list import SectionList  # нужен для kv
@@ -50,6 +51,12 @@ class SettingsScreen(Screen):
     def toggle_emoji(self, enabled):
         self.emoji = enabled
         save("emoji", enabled)
+
+    files_access = BooleanProperty(files_enabled())
+
+    def toggle_files(self, enabled):
+        self.files_access = enabled
+        save("files", enabled)
 
     def save_name(self, key, value):
         save(key, value.strip())

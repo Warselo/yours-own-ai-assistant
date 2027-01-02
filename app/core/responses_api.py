@@ -4,6 +4,7 @@ import json
 import httpx
 
 from app.core import trace
+from app.tools.labels import status_for
 from app.core.openai_api import describe
 
 
@@ -46,7 +47,7 @@ def ask_responses(url, key, model, messages, tools, effort, status, stream):
         stream("")
         items += output
         for call in calls:
-            status("Ищу в интернете…" if call["name"] == "web_search" else "Читаю страницу…")
+            status(status_for(call["name"]))
             try:
                 result = tools[call["name"]](**json.loads(call["arguments"]))
             except Exception as error:

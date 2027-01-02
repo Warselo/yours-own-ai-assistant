@@ -4,6 +4,7 @@ from google import genai
 from google.genai import types
 
 from app.core import trace
+from app.tools.labels import status_for
 from app.core.config import load
 
 LEVELS = {"Быстрый": "low", "Средний": "medium", "Глубокий": "high"}
@@ -12,7 +13,7 @@ LEVELS = {"Быстрый": "low", "Средний": "medium", "Глубокий
 def with_status(tool, status):
     @wraps(tool)
     def run(*args, **kwargs):
-        status("Ищу в интернете…" if tool.__name__ == "web_search" else "Читаю страницу…")
+        status(status_for(tool.__name__))
         return tool(*args, **kwargs)
 
     return run

@@ -3,6 +3,8 @@ from functools import wraps
 from threading import local
 from time import monotonic
 
+from app.tools.labels import LABELS
+
 started, mark, events = 0.0, 0.0, []
 stopping, fresh = False, True
 current, request = 0, local()  # номер запроса: чтобы отличать брошенные
@@ -74,7 +76,7 @@ def traced(tool):
     @wraps(tool)
     def run(*args, **kwargs):
         global mark
-        label = "Поиск в интернете" if tool.__name__ == "web_search" else "Открыта страница"
+        label = LABELS[tool.__name__][1]
         value = next(iter([*args, *kwargs.values()]), "")
         step = {"kind": "tool", "title": f"{label}: {value}", "details": "Выполняется…"}
         add(step)

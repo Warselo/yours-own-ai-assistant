@@ -5,6 +5,7 @@ import json
 import httpx
 
 from app.core import trace
+from app.tools.labels import status_for
 
 
 def describe(tool):
@@ -60,7 +61,7 @@ def ask_openai(url, key, model, messages, tools, status, stream):
              "function": {"name": c["name"], "arguments": c["args"]}}
             for c in calls.values()]})
         for c in calls.values():
-            status("Ищу в интернете…" if c["name"] == "web_search" else "Читаю страницу…")
+            status(status_for(c["name"]))
             try:
                 result = tools[c["name"]](**json.loads(c["args"]))
             except Exception as error:

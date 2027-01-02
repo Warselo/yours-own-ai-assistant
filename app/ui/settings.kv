@@ -168,6 +168,28 @@
                 size_hint_y: None
                 height: dp(44)
                 Label:
+                    text: "Доступ к файлам"
+                    text_size: self.size
+                    valign: "middle"
+                Switch:
+                    size_hint_x: None
+                    width: dp(220)
+                    active: root.files_access
+                    on_active: root.toggle_files(self.active)
+
+            Label:
+                text: "Облачные модели получают содержимое прочитанных файлов. Пароли, ключи и папка Library закрыты."
+                font_size: "12sp"
+                color: 0.95, 0.7, 0.3, 1
+                size_hint_y: None
+                height: dp(36)
+                text_size: self.size
+                valign: "middle"
+
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44)
+                Label:
                     text: "Как обращаться ко мне"
                     text_size: self.size
                     valign: "middle"
