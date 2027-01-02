@@ -1,0 +1,62 @@
+<IconButton@ButtonBehavior+Widget>:
+    size_hint: None, None
+    size: dp(24), dp(22)
+    canvas.before:
+        Color:
+            rgba: (0.95, 0.95, 0.96, 1) if self.state == "down" else (0.55, 0.57, 0.63, 1)
+
+<RepeatButton@IconButton>:
+    canvas:
+        Line:
+            circle: self.center_x, self.center_y, dp(6), 290, 430
+            width: dp(1.1)
+        Line:
+            circle: self.center_x, self.center_y, dp(6), 110, 250
+            width: dp(1.1)
+        Line:
+            points: self.center_x + dp(2), self.center_y + dp(2), self.center_x + dp(5.6), self.center_y + dp(2), self.center_x + dp(5.6), self.center_y + dp(6)
+            width: dp(1.1)
+        Line:
+            points: self.center_x - dp(2), self.center_y - dp(2), self.center_x - dp(5.6), self.center_y - dp(2), self.center_x - dp(5.6), self.center_y - dp(6)
+            width: dp(1.1)
+
+<EditButton@IconButton>:
+    canvas:
+        Line:
+            points: self.center_x - dp(6), self.center_y - dp(6), self.center_x - dp(5), self.center_y - dp(2), self.center_x + dp(3), self.center_y + dp(6), self.center_x + dp(6), self.center_y + dp(3), self.center_x - dp(2), self.center_y - dp(5)
+            close: True
+            width: dp(1.1)
+
+<CopyButton@IconButton>:
+    canvas:
+        Line:
+            rounded_rectangle: self.center_x - dp(6), self.center_y - dp(6), dp(9), dp(9), dp(2)
+            width: dp(1.1)
+        Line:
+            points: self.center_x - dp(3), self.center_y + dp(3), self.center_x - dp(3), self.center_y + dp(6), self.center_x + dp(6), self.center_y + dp(6), self.center_x + dp(6), self.center_y - dp(3), self.center_x + dp(3), self.center_y - dp(3)
+            width: dp(1.1)
+
+<MessageActions>:
+    size_hint: None, None
+    height: dp(22)
+    width: self.minimum_width
+    spacing: dp(6)
+    Label:
+        text: root.info
+        size_hint_x: None
+        width: self.texture_size[0] + dp(8)
+        font_size: "12sp"
+        color: 0.55, 0.57, 0.63, 1
+    RepeatButton:
+        on_release: root.repeat()
+        # под ответами кнопок повтора и правки нет
+        width: dp(24) if root.mine else 0
+        opacity: 1 if root.mine else 0
+        disabled: not root.mine
+    EditButton:
+        on_release: root.edit()
+        width: dp(24) if root.mine else 0
+        opacity: 1 if root.mine else 0
+        disabled: not root.mine
+    CopyButton:
+        on_release: root.copy()

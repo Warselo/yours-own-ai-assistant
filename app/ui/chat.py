@@ -1,4 +1,5 @@
 from threading import Thread
+from time import time
 from app.core.voice import Voice
 
 from kivy.app import App
@@ -24,6 +25,7 @@ from app.ui.widgets.activity import ActivityView
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
 from app.ui.root import RootView
+from app.ui.widgets.message_actions import MessageActions
 from app.core.config import model_name
 
 
@@ -48,6 +50,7 @@ class ChatBubble(Label):
 class Message(AnchorLayout):
     text = StringProperty()
     mine = BooleanProperty(False)
+    sent = NumericProperty(0)  # когда был запрос
     has_code = BooleanProperty(False)
     natural_width = NumericProperty(0)
 
@@ -81,10 +84,13 @@ class ChatRoot(BoxLayout):
 
     def on_kv_post(self, base_widget):
         for message in self.history[-20:]:
-            self.add_message(message["content"], message["role"] == "user")
+            self.add_message(message["content"], message["role"] == "user", message.get("time", 0))
+        if App.get_running_app().desktop:  # на телефоне нет курсора
+            self.actions = MessageActions(self)
 
-    def add_message(self, text, mine):
-        self.ids.messages.add_widget(Message(text=text, mine=mine))
+    def add_message(self, text, mine, sent=None):
+        sent = time() if sent is None else sent
+        self.ids.messages.add_widget(Message(text=text, mine=mine, sent=sent))
         Clock.schedule_once(lambda dt: setattr(self.ids.scroll, "scroll_y", 0), 0.1)
 
     def send(self):
@@ -94,7 +100,8 @@ class ChatRoot(BoxLayout):
         self.ids.input.text = ""
         self.busy = True
         self.partial = ""
-        self.add_message(text, True)
+        self.sent_at = time()
+        self.add_message(text, True, self.sent_at)
         trace.start()
         self.activity = ActivityView()
         self.ids.messages.add_widget(self.activity)
@@ -156,11 +163,11 @@ class ChatRoot(BoxLayout):
     def show(self, text, answer, ok):
         self.remove_live()
         self.activity.finish()
-        self.add_message(answer, False)
+        self.add_message(answer, False, self.sent_at)
         if ok:
             self.history += [
-                {"role": "user", "content": text, "prompt": custom_prompt()},
-                {"role": "assistant", "content": answer, "prompt": custom_prompt()},
+                {"role": "user", "content": text, "prompt": custom_prompt(), "time": self.sent_at},
+                {"role": "assistant", "content": answer, "prompt": custom_prompt(), "time": self.sent_at},
             ]
             save_history(self.history)
         self.status = ""

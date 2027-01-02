@@ -5,6 +5,7 @@ from kivy.uix.button import Button
 from kivy.uix.label import Label
 
 from app.core import trace
+from app.core.timefmt import duration
 from app.ui.widgets.selectable_text import SelectableText
 
 
@@ -110,14 +111,14 @@ class ActivityView(Column):
             elif kind == "think":
                 time = int(first["end"] - first["start"])
                 line = first["text"].strip().split("\n")[0].strip("*# ")
-                widget.show(f"Размышление: {time} с · {line[:60]}", first["text"][-4000:])
+                widget.show(f"Размышление: {duration(time)} · {line[:60]}", first["text"][-4000:])
             elif len(events) == 1:
                 widget.show(first["title"], first["details"])
             else:
                 widget.show(f"Выполнено команд: {len(events)}",
                             [(e["title"], e["details"]) for e in events])
         word = "Готово" if done else "Работаю"
-        self.total.text = f"{word}: {trace.seconds()} с"
+        self.total.text = f"{word}: {duration(trace.seconds())}"
 
     def finish(self):
         self.timer.cancel()

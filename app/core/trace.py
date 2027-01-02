@@ -3,6 +3,8 @@ from functools import wraps
 from threading import local
 from time import monotonic
 
+from app.core.timefmt import duration
+
 from app.tools.labels import LABELS
 
 started, mark, events = 0.0, 0.0, []
@@ -87,7 +89,8 @@ def traced(tool):
             step["details"] = f"Ошибка: {error}"
             raise
         mark = monotonic()
-        step["title"] += f" · {mark - begin:.1f} с"
+        spent = mark - begin
+        step["title"] += f" · {duration(spent) if spent >= 60 else f'{spent:.1f} с'}"
         step["details"] = result[:3000]
         return result
 

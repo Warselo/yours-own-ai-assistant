@@ -10,8 +10,9 @@
 
 <Message>:
     anchor_x: "right" if self.mine else "left"
+    anchor_y: "top"
     size_hint_y: None
-    height: body.height
+    height: body.height + dp(24)
     BoxLayout:
         id: body
         orientation: "vertical"
