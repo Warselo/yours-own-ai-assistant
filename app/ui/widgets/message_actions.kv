@@ -36,6 +36,17 @@
             points: self.center_x - dp(3), self.center_y + dp(3), self.center_x - dp(3), self.center_y + dp(6), self.center_x + dp(6), self.center_y + dp(6), self.center_x + dp(6), self.center_y - dp(3), self.center_x + dp(3), self.center_y - dp(3)
             width: dp(1.1)
 
+<ArrowButton@Button>:
+    size_hint: None, None
+    size: dp(20), dp(22)
+    font_size: "15sp"
+    background_normal: ""
+    background_down: ""
+    background_disabled_normal: ""
+    background_color: 0, 0, 0, 0
+    color: 0.75, 0.77, 0.83, 1
+    disabled_color: 0.35, 0.37, 0.43, 1
+
 <MessageActions>:
     size_hint: None, None
     height: dp(22)
@@ -49,14 +60,25 @@
         color: 0.55, 0.57, 0.63, 1
     RepeatButton:
         on_release: root.repeat()
-        # под ответами кнопок повтора и правки нет
-        width: dp(24) if root.mine else 0
-        opacity: 1 if root.mine else 0
-        disabled: not root.mine
     EditButton:
         on_release: root.edit()
-        width: dp(24) if root.mine else 0
-        opacity: 1 if root.mine else 0
-        disabled: not root.mine
     CopyButton:
         on_release: root.copy()
+    BoxLayout:
+        # переключатель виден, только когда версий несколько
+        size_hint_x: None
+        width: dp(82) if root.count > 1 else 0
+        opacity: 1 if root.count > 1 else 0
+        disabled: root.count <= 1
+        ArrowButton:
+            text: "<"
+            disabled: root.number <= 1
+            on_release: root.switch(-1)
+        Label:
+            text: f"{root.number} / {root.count}"
+            font_size: "12sp"
+            color: 0.55, 0.57, 0.63, 1
+        ArrowButton:
+            text: ">"
+            disabled: root.number >= root.count
+            on_release: root.switch(1)

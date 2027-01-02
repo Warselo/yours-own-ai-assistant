@@ -4,7 +4,7 @@ from app.core.voice import Voice
 
 from kivy.app import App
 from kivy.clock import Clock
-from kivy.properties import BooleanProperty, ListProperty, NumericProperty, StringProperty
+from kivy.properties import BooleanProperty, ListProperty, NumericProperty, ObjectProperty, StringProperty
 from kivy.uix.anchorlayout import AnchorLayout
 from kivy.uix.boxlayout import BoxLayout
 from kivy.uix.label import Label
@@ -20,7 +20,8 @@ from app.ui.widgets.input_field import InputField
 from app.ui.widgets.mode_spinner import ModeSpinner  # нужен для kv
 from app.core.config import custom_prompt
 from app.ui.widgets.live_message import LiveMessage
-from app.core import trace
+from app.core import branches, trace
+from app.ui.widgets.message_editor import MessageEditor
 from app.ui.widgets.activity import ActivityView
 from app.core.llm import MODELS, ask
 from app.core.memory import load_history, save_history
@@ -51,6 +52,7 @@ class Message(AnchorLayout):
     text = StringProperty()
     mine = BooleanProperty(False)
     sent = NumericProperty(0)  # когда был запрос
+    entry = ObjectProperty(None, allownone=True)  # запись в истории
     has_code = BooleanProperty(False)
     natural_width = NumericProperty(0)
 
@@ -83,29 +85,107 @@ class ChatRoot(BoxLayout):
         self.history = load_history()
 
     def on_kv_post(self, base_widget):
-        for message in self.history[-20:]:
-            self.add_message(message["content"], message["role"] == "user", message.get("time", 0))
+        self.editor = None
+        self.edit_index = None
+        self.render()
         if App.get_running_app().desktop:  # на телефоне нет курсора
             self.actions = MessageActions(self)
 
-    def add_message(self, text, mine, sent=None):
+    def render(self, keep=None):
+        """Рисует переписку заново: последние 100 сообщений и всё после keep."""
+        self.editor = None
+        self.ids.messages.clear_widgets()
+        first = max(len(self.history) - 100, 0)
+        if keep is not None:
+            first = min(first, keep)
+        for entry in self.history[first:]:
+            self.add_message(entry["content"], entry["role"] == "user", entry.get("time", 0), entry)
+
+    def add_message(self, text, mine, sent=None, entry=None):
         sent = time() if sent is None else sent
-        self.ids.messages.add_widget(Message(text=text, mine=mine, sent=sent))
+        message = Message(text=text, mine=mine, sent=sent, entry=entry)
+        self.ids.messages.add_widget(message)
         Clock.schedule_once(lambda dt: setattr(self.ids.scroll, "scroll_y", 0), 0.1)
+        return message
 
     def send(self):
         text = self.ids.input.text.strip()
         if not text or self.busy:
             return
         self.ids.input.text = ""
+        self.start(text)
+
+    def start(self, text, edit_index=None):
+        """Отправляет запрос. edit_index: с какого места истории его переписали."""
+        self.cancel_edit()
+        self.edit_index = edit_index
         self.busy = True
         self.partial = ""
         self.sent_at = time()
-        self.add_message(text, True, self.sent_at)
+        self.question = self.add_message(text, True, self.sent_at)
         trace.start()
         self.activity = ActivityView()
         self.ids.messages.add_widget(self.activity)
-        Thread(target=self.think, args=(text, model_name(), trace.current), daemon=True).start()
+        past = self.history if edit_index is None else self.history[:edit_index]
+        args = (text, list(past), model_name(), trace.current)
+        Thread(target=self.think, args=args, daemon=True).start()
+
+    def index_of(self, entry):
+        if entry is None:
+            return None
+        return next((i for i, item in enumerate(self.history) if item is entry), None)
+
+    def edit_message(self, message):
+        """Заменяет пузырь запроса на поле правки."""
+        self.cancel_edit()
+        box = self.ids.messages
+        place = box.children.index(message)
+        self.editor = MessageEditor(message, self.save_edit, self.cancel_edit)
+        box.remove_widget(message)
+        box.add_widget(self.editor, index=place)
+
+    def cancel_edit(self):
+        if not self.editor:
+            return
+        box = self.ids.messages
+        place = box.children.index(self.editor)
+        box.remove_widget(self.editor)
+        box.add_widget(self.editor.message, index=place)
+        self.editor = None
+
+    def save_edit(self, text):
+        if self.busy or not self.editor:
+            return
+        message = self.editor.message
+        index = self.index_of(message.entry)
+        self.cancel_edit()
+        if index is not None:  # убираем с экрана прежний запрос и всё после него
+            box = self.ids.messages
+            for widget in box.children[: box.children.index(message) + 1]:
+                box.remove_widget(widget)
+        self.start(text, index)
+
+    def switch_version(self, message, step):
+        index = self.index_of(message.entry)
+        if self.busy or index is None or not branches.switch(self.history, index, step):
+            return
+        save_history(self.history)
+        self.render(index)
+        target = self.ids.messages.children[len(self.history) - 1 - index]
+
+        def scroll(dt):
+            if self.ids.messages.height > self.ids.scroll.height:
+                self.ids.scroll.scroll_to(target, animate=False)
+
+        Clock.schedule_once(scroll, 0.2)
+
+    def restore(self, notice):
+        """Правка не удалась: возвращаем прежнюю переписку, новый текст не теряем."""
+        text = self.question.text
+        self.render()
+        if not self.ids.input.text:
+            self.ids.input.text = text
+        self.add_message(notice, False)
 
     def set_status(self, message):
         trace.check()
@@ -117,7 +197,10 @@ class ChatRoot(BoxLayout):
         trace.stop()
         self.remove_live()
         self.activity.finish()
-        self.add_message("Ответ остановлен.", False)
+        if self.edit_index is None:
+            self.add_message("Ответ остановлен.", False)
+        else:
+            self.restore("Ответ остановлен.")
         self.status = ""
         self.busy = False
 
@@ -147,10 +230,10 @@ class ChatRoot(BoxLayout):
             self.ids.messages.remove_widget(self.live)
             self.live = None
 
-    def think(self, text, model, number):
+    def think(self, text, past, model, number):
         trace.bind(number)
         try:
-            answer, ok = ask(self.history, text, model, self.set_status, self.set_partial), True
+            answer, ok = ask(past, text, model, self.set_status, self.set_partial), True
         except Exception as error:
             answer, ok = f"Ошибка: {error}", False
 
@@ -163,13 +246,22 @@ class ChatRoot(BoxLayout):
     def show(self, text, answer, ok):
         self.remove_live()
         self.activity.finish()
-        self.add_message(answer, False, self.sent_at)
         if ok:
-            self.history += [
+            pair = [
                 {"role": "user", "content": text, "prompt": custom_prompt(), "time": self.sent_at},
                 {"role": "assistant", "content": answer, "prompt": custom_prompt(), "time": self.sent_at},
             ]
+            if self.edit_index is None:
+                self.history += pair
+            else:
+                branches.add_version(self.history, self.edit_index, pair)
             save_history(self.history)
+            self.question.entry = self.history[-2]
+            self.add_message(answer, False, self.sent_at, self.history[-1])
+        elif self.edit_index is None:
+            self.add_message(answer, False, self.sent_at)
+        else:
+            self.restore(answer)
         self.status = ""
         self.busy = False
 
