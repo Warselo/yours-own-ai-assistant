@@ -11,171 +11,197 @@
     foreground_color: 0.95, 0.95, 0.96, 1
     cursor_color: 0.95, 0.95, 0.96, 1
 
+# строка списка моделей; подписи разделов не нажимаются
+<ModelOption@SpinnerOption>:
+    header: self.text in ("Бесплатные", "Платные")
+    disabled: self.header
+    height: dp(30) if self.header else dp(44)
+    font_size: "13sp" if self.header else "15sp"
+    bold: self.header
+    disabled_color: 0.55, 0.65, 0.95, 1
+    background_normal: ""
+    background_disabled_normal: ""
+    background_color: (0.07, 0.08, 0.1, 1) if self.header else (0.17, 0.19, 0.24, 1)
+
 <SettingsScreen>:
-    BoxLayout:
-        orientation: "vertical"
-        padding: dp(20)
-        spacing: dp(12)
-
+    ScrollView:
+        do_scroll_x: False
+        scroll_type: ["bars"] if app.desktop else ["bars", "content"]
+        bar_width: dp(6)
         BoxLayout:
+            orientation: "vertical"
             size_hint_y: None
-            height: dp(48)
+            height: self.minimum_height
+            padding: dp(20)
+            spacing: dp(12)
+
+            BoxLayout:
+                size_hint_y: None
+                height: dp(48)
+                Label:
+                    text: "Интернет"
+                    text_size: self.size
+                    valign: "middle"
+                Switch:
+                    size_hint_x: None
+                    width: dp(220)
+                    active: root.internet
+                    on_active: root.toggle_internet(self.active)
+
+            BoxLayout:
+                size_hint_y: None
+                height: dp(48)
+                Label:
+                    text: "Модель"
+                    text_size: self.size
+                    valign: "middle"
+                Spinner:
+                    text: root.model
+                    values: root.model_names
+                    option_cls: "ModelOption"
+                    size_hint_x: None
+                    width: dp(220)
+                    background_normal: ""
+                    background_color: 0.11, 0.12, 0.15, 1
+                    on_text: root.choose_model(self.text)
+
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44) if "Gemini" in root.model else 0
+                opacity: 1 if "Gemini" in root.model else 0
+                disabled: not "Gemini" in root.model
+                Label:
+                    text: "Ключ Gemini"
+                    text_size: self.size
+                    valign: "middle"
+                NameField:
+                    id: gemini_key
+                    password: True
+                    hint_text: "Вставьте ключ"
+                    text: root.gemini_key
+                    on_text: root.save_name("gemini_key", self.text)
+
             Label:
-                text: "Интернет"
+                need: "Gemini" in root.model and not gemini_key.text
+                text: "Нет ключа? [ref=key][u]Получите бесплатно здесь[/u][/ref]: войдите в Google, нажмите Create API key и вставьте ключ в поле выше."
+                markup: True
+                font_size: "13sp"
+                color: 0.6, 0.62, 0.68, 1
+                size_hint_y: None
+                height: self.texture_size[1] if self.need else 0
+                opacity: 1 if self.need else 0
+                disabled: not self.need
+                text_size: self.width, None
+                on_ref_press: webbrowser.open("https://aistudio.google.com/apikey")
+
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44) if "Groq" in root.model else 0
+                opacity: 1 if "Groq" in root.model else 0
+                disabled: not "Groq" in root.model
+                spacing: dp(8)
+                Label:
+                    text: "Ключ Groq"
+                    text_size: self.size
+                    valign: "middle"
+                Button:
+                    text: "Получить ключ"
+                    size_hint_x: None
+                    width: dp(130)
+                    on_release: webbrowser.open("https://console.groq.com/keys")
+                NameField:
+                    password: True
+                    hint_text: "Вставьте ключ"
+                    text: root.groq_key
+                    on_text: root.save_name("groq_key", self.text)
+
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44) if "OpenRouter" in root.model else 0
+                opacity: 1 if "OpenRouter" in root.model else 0
+                disabled: not "OpenRouter" in root.model
+                spacing: dp(8)
+                Label:
+                    text: "Ключ OpenRouter"
+                    text_size: self.size
+                    valign: "middle"
+                Button:
+                    text: "Получить ключ"
+                    size_hint_x: None
+                    width: dp(130)
+                    on_release: webbrowser.open("https://openrouter.ai/keys")
+                NameField:
+                    password: True
+                    hint_text: "Вставьте ключ"
+                    text: root.openrouter_key
+                    on_text: root.save_name("openrouter_key", self.text)
+
+            KeyRow:
+                model: root.model
+
+            Label:
+                online: "Gemma" not in root.model and "Qwen" not in root.model
+                text: "Внимание: вопрос, последние сообщения чата, ваше имя и промпт уходят на серверы сервиса. Он может хранить их и использовать для проверки и обучения своих нейросетей. Не пишите пароли и личные данные. Gemma 4 и Qwen 3 работают только на вашем компьютере."
+                font_size: "13sp"
+                color: 0.95, 0.7, 0.3, 1
+                size_hint_y: None
+                text_size: self.width, None
+                height: self.texture_size[1] if self.online else 0
+                opacity: 1 if self.online else 0
+
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44)
+                Label:
+                    text: "Использование эмодзи"
+                    text_size: self.size
+                    valign: "middle"
+                Switch:
+                    size_hint_x: None
+                    width: dp(220)
+                    active: root.emoji
+                    on_active: root.toggle_emoji(self.active)
+
+            SectionList:
+
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44)
+                Label:
+                    text: "Как обращаться ко мне"
+                    text_size: self.size
+                    valign: "middle"
+                NameField:
+                    text: root.user_name
+                    on_text: root.save_name("user_name", self.text)
+
+            BoxLayout:
+                size_hint_y: None
+                height: dp(44)
+                Label:
+                    text: "Как зовут ассистента"
+                    text_size: self.size
+                    valign: "middle"
+                NameField:
+                    text: root.assistant_name
+                    on_text: root.save_name("assistant_name", self.text)
+
+            Label:
+                text: "Мой промпт"
+                size_hint_y: None
+                height: dp(28)
                 text_size: self.size
                 valign: "middle"
-            Switch:
-                size_hint_x: None
-                width: dp(220)
-                active: root.internet
-                on_active: root.toggle_internet(self.active)
-
-        BoxLayout:
-            size_hint_y: None
-            height: dp(48)
-            Label:
-                text: "Модель"
-                text_size: self.size
-                valign: "middle"
-            Spinner:
-                text: root.model
-                values: root.model_names
-                size_hint_x: None
-                width: dp(220)
+            InputField:
+                size_hint_y: None
+                height: dp(140)
+                text: root.custom_prompt
+                hint_text: "Например: отвечай кратко и всегда приводи пример"
+                font_size: "15sp"
+                padding: dp(12), dp(10)
                 background_normal: ""
+                background_active: ""
                 background_color: 0.11, 0.12, 0.15, 1
-                on_text: root.choose_model(self.text)
-
-        BoxLayout:
-            size_hint_y: None
-            height: dp(44) if "Gemini" in root.model else 0
-            opacity: 1 if "Gemini" in root.model else 0
-            disabled: not "Gemini" in root.model
-            Label:
-                text: "Ключ Gemini"
-                text_size: self.size
-                valign: "middle"
-            NameField:
-                id: gemini_key
-                password: True
-                hint_text: "Вставьте ключ"
-                text: root.gemini_key
-                on_text: root.save_name("gemini_key", self.text)
-
-        Label:
-            need: "Gemini" in root.model and not gemini_key.text
-            text: "Нет ключа? [ref=key][u]Получите бесплатно здесь[/u][/ref]: войдите в Google, нажмите Create API key и вставьте ключ в поле выше."
-            markup: True
-            font_size: "13sp"
-            color: 0.6, 0.62, 0.68, 1
-            size_hint_y: None
-            height: self.texture_size[1] if self.need else 0
-            opacity: 1 if self.need else 0
-            disabled: not self.need
-            text_size: self.width, None
-            on_ref_press: webbrowser.open("https://aistudio.google.com/apikey")
-
-        BoxLayout:
-            size_hint_y: None
-            height: dp(44) if "Groq" in root.model else 0
-            opacity: 1 if "Groq" in root.model else 0
-            disabled: not "Groq" in root.model
-            spacing: dp(8)
-            Label:
-                text: "Ключ Groq"
-                text_size: self.size
-                valign: "middle"
-            Button:
-                text: "Получить ключ"
-                size_hint_x: None
-                width: dp(130)
-                on_release: webbrowser.open("https://console.groq.com/keys")
-            NameField:
-                password: True
-                hint_text: "Вставьте ключ"
-                text: root.groq_key
-                on_text: root.save_name("groq_key", self.text)
-
-        BoxLayout:
-            size_hint_y: None
-            height: dp(44) if "OpenRouter" in root.model else 0
-            opacity: 1 if "OpenRouter" in root.model else 0
-            disabled: not "OpenRouter" in root.model
-            spacing: dp(8)
-            Label:
-                text: "Ключ OpenRouter"
-                text_size: self.size
-                valign: "middle"
-            Button:
-                text: "Получить ключ"
-                size_hint_x: None
-                width: dp(130)
-                on_release: webbrowser.open("https://openrouter.ai/keys")
-            NameField:
-                password: True
-                hint_text: "Вставьте ключ"
-                text: root.openrouter_key
-                on_text: root.save_name("openrouter_key", self.text)
-
-        Label:
-            online: "Gemma" not in root.model and "Qwen" not in root.model
-            text: "Внимание: вопрос, последние сообщения чата, ваше имя и промпт уходят на серверы сервиса. Он может хранить их и использовать для проверки и обучения своих нейросетей. Не пишите пароли и личные данные. Gemma 4 и Qwen 3 работают только на вашем компьютере."
-            font_size: "13sp"
-            color: 0.95, 0.7, 0.3, 1
-            size_hint_y: None
-            text_size: self.width, None
-            height: self.texture_size[1] if self.online else 0
-            opacity: 1 if self.online else 0
-
-        BoxLayout:
-            size_hint_y: None
-            height: dp(44)
-            Label:
-                text: "Использование эмодзи"
-                text_size: self.size
-                valign: "middle"
-            Switch:
-                size_hint_x: None
-                width: dp(220)
-                active: root.emoji
-                on_active: root.toggle_emoji(self.active)
-
-        BoxLayout:
-            size_hint_y: None
-            height: dp(44)
-            Label:
-                text: "Как обращаться ко мне"
-                text_size: self.size
-                valign: "middle"
-            NameField:
-                text: root.user_name
-                on_text: root.save_name("user_name", self.text)
-
-        BoxLayout:
-            size_hint_y: None
-            height: dp(44)
-            Label:
-                text: "Как зовут ассистента"
-                text_size: self.size
-                valign: "middle"
-            NameField:
-                text: root.assistant_name
-                on_text: root.save_name("assistant_name", self.text)
-
-        Label:
-            text: "Мой промпт"
-            size_hint_y: None
-            height: dp(28)
-            text_size: self.size
-            valign: "middle"
-        InputField:
-            text: root.custom_prompt
-            hint_text: "Например: отвечай кратко и всегда приводи пример"
-            font_size: "15sp"
-            padding: dp(12), dp(10)
-            background_normal: ""
-            background_active: ""
-            background_color: 0.11, 0.12, 0.15, 1
-            foreground_color: 0.95, 0.95, 0.96, 1
-            cursor_color: 0.95, 0.95, 0.96, 1
-            on_text: root.save_name("custom_prompt", self.text)
+                foreground_color: 0.95, 0.95, 0.96, 1
+                cursor_color: 0.95, 0.95, 0.96, 1
+                on_text: root.save_name("custom_prompt", self.text)

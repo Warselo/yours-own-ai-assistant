@@ -1,0 +1,39 @@
+<SectionRow@BoxLayout>:
+    title: ""
+    size_hint_y: None
+    height: dp(40)
+    padding: dp(20), 0, 0, 0
+    Label:
+        text: root.title
+        text_size: self.size
+        valign: "middle"
+    Switch:
+        id: switch
+        size_hint_x: None
+        width: dp(220)
+
+<SectionList>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: self.minimum_height
+
+    BoxLayout:
+        size_hint_y: None
+        height: dp(44)
+        Label:
+            text: "Разделы"
+            text_size: self.size
+            valign: "middle"
+        Button:
+            text: "Свернуть" if root.opened else "Показать список"
+            size_hint_x: None
+            width: dp(220)
+            background_normal: ""
+            background_color: 0.11, 0.12, 0.15, 1
+            on_release: root.toggle_list()
+
+    BoxLayout:
+        id: rows
+        orientation: "vertical"
+        size_hint_y: None
+        height: self.minimum_height

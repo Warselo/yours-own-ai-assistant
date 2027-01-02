@@ -9,6 +9,9 @@ from app.core.config import (
     set_internet, set_model, user_name,
 )
 from app.core.llm import MODELS
+from app.core.paid import PAID_MODELS
+from app.ui.widgets.key_row import KeyRow  # нужен для kv
+from app.ui.widgets.section_list import SectionList  # нужен для kv
 from app.core.config import emoji_enabled, save
 from app.core.config import load
 from app.core.config import custom_prompt
@@ -20,7 +23,10 @@ Builder.load_file(str(Path(__file__).with_suffix(".kv")))
 class SettingsScreen(Screen):
     internet = BooleanProperty(internet_enabled())
     model = StringProperty(model_name())
-    model_names = ListProperty(list(MODELS))
+    model_names = ListProperty([
+        "Бесплатные", *[name for name in MODELS if name not in PAID_MODELS],
+        "Платные", *PAID_MODELS,
+    ])
     user_name = StringProperty(user_name())
     assistant_name = StringProperty(assistant_name())
 

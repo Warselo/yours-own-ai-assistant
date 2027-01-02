@@ -50,3 +50,12 @@ def custom_prompt():
 
 def emoji_enabled():
     return load().get("emoji", True)
+
+
+def hidden_sections():
+    return load().get("hidden_sections", [])
+
+
+def set_section_visible(name, visible):
+    hidden = [s for s in hidden_sections() if s != name]
+    save("hidden_sections", hidden if visible else hidden + [name])

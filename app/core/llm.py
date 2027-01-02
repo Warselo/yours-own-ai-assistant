@@ -7,6 +7,7 @@ from app.core.gemini import ask_gemini
 from app.core.config import load
 from app.core.openai_api import ask_openai
 from app.core import trace
+from app.core.paid import PAID_MODELS, ask_paid
 from app.core.config import emoji_enabled
 from app.core.emoji import remove_emoji
 from app.tools.web import open_page, web_search
@@ -22,6 +23,7 @@ MODELS = {
     "Groq GPT-OSS 120B": "openai/gpt-oss-120b",
     "OpenRouter Free": "openrouter/free",
 }
+MODELS.update(PAID_MODELS)
 TOOLS = {"web_search": trace.traced(web_search), "open_page": trace.traced(open_page)}
 SYSTEM = (
     "Ты личный помощник. Отвечай по-русски, просто и по делу. "
@@ -102,6 +104,8 @@ def generate(history, text, model, status=lambda message: None, stream=lambda te
         *past[-20:],
         {"role": "user", "content": text},
     ]
+    if model in PAID_MODELS:
+        return ask_paid(model, messages, TOOLS if online else {}, mode, status, stream)
     services = {
         "Groq": ("https://api.groq.com/openai/v1/chat/completions", "groq_key"),
         "OpenRouter": ("https://openrouter.ai/api/v1/chat/completions", "openrouter_key"),
