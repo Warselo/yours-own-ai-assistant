@@ -1,0 +1,44 @@
+<ResetButton@Button>:
+    size_hint_y: None
+    height: dp(40)
+    background_normal: ""
+    background_color: 0.11, 0.12, 0.15, 1
+
+<ResetRow>:
+    orientation: "vertical"
+    size_hint_y: None
+    height: self.minimum_height
+    spacing: dp(8)
+
+    ResetButton:
+        text: "Сбросить до заводских настроек"
+        color: 1, 0.45, 0.45, 1
+        on_release: root.asking = not root.asking
+
+    BoxLayout:
+        id: panel
+        orientation: "vertical"
+        size_hint_y: None
+        height: self.minimum_height
+        spacing: dp(8)
+        Label:
+            text: "«Только настройки»: переписка, оценки и ключи останутся. «Всё»: сбросятся и они. Приложение перезапустится."
+            font_size: "13sp"
+            color: 0.95, 0.7, 0.3, 1
+            size_hint_y: None
+            text_size: self.width, None
+            height: self.texture_size[1]
+        BoxLayout:
+            size_hint_y: None
+            height: dp(40)
+            spacing: dp(8)
+            ResetButton:
+                text: "Только настройки"
+                on_release: root.reset(False)
+            ResetButton:
+                text: "Всё"
+                background_color: 0.75, 0.22, 0.22, 1
+                on_release: root.reset(True)
+            ResetButton:
+                text: "Отмена"
+                on_release: root.asking = False

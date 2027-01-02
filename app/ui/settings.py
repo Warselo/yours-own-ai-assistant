@@ -9,6 +9,7 @@ from app.core.config import (
     set_internet, set_model, user_name,
 )
 from app.core.llm import MODELS
+from app.ui.widgets.reset_row import ResetRow  # нужен для kv
 from app.core.config import files_enabled
 from app.core.paid import PAID_MODELS
 from app.ui.widgets.key_row import KeyRow  # нужен для kv
