@@ -7,6 +7,8 @@ from kivy.lang import Builder
 from kivy.properties import BooleanProperty, NumericProperty, StringProperty
 from kivy.uix.boxlayout import BoxLayout
 
+from app.core.feedback import rate
+from app.core.memory import save_history
 from app.core.timefmt import ago
 
 Builder.load_file(str(Path(__file__).with_suffix(".kv")))
@@ -19,6 +21,8 @@ class MessageActions(BoxLayout):
     mine = BooleanProperty(False)
     count = NumericProperty(0)  # сколько версий запроса
     number = NumericProperty(1)  # какая из них на экране
+    rating = NumericProperty(0)  # 1 хороший ответ, -1 плохой
+    rateable = BooleanProperty(False)
 
     def __init__(self, chat, **kwargs):
         super().__init__(**kwargs)
@@ -41,6 +45,9 @@ class MessageActions(BoxLayout):
             entry = message.entry or {}
             self.count = len(entry.get("versions", [])) if message.mine else 0
             self.number = entry.get("version", 0) + 1
+            self.rating = entry.get("rating", 0)
+            # ошибки и остановленные ответы не оцениваем
+            self.rateable = not message.mine and message.entry is not None
         body = message.ids.body
         left, bottom = message.to_window(body.x, message.y)
         right = message.to_window(body.right, message.y)[0]
@@ -105,6 +112,14 @@ class MessageActions(BoxLayout):
         self.chat.switch_version(self.message, step)
         # после перерисовки возвращаем строку, если курсор всё ещё на запросе
         Clock.schedule_once(lambda dt: self.follow(Window, Window.mouse_pos), 0.4)
+
+    def rate(self, value):
+        entry = self.message.entry
+        value = 0 if entry.get("rating", 0) == value else value  # повторное нажатие снимает
+        request = self.request()
+        rate(request.text if request else "", self.message.text, value)
+        entry["rating"] = self.rating = value
+        save_history(self.chat.history)
 
     def copy(self):
         Clipboard.copy(self.message.text)

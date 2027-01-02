@@ -1,9 +1,10 @@
 <IconButton@ButtonBehavior+Widget>:
+    active: False
     size_hint: None, None
     size: dp(24), dp(22)
     canvas.before:
         Color:
-            rgba: (0.95, 0.95, 0.96, 1) if self.state == "down" else (0.55, 0.57, 0.63, 1)
+            rgba: (0.36, 0.55, 1, 1) if self.active else ((0.95, 0.95, 0.96, 1) if self.state == "down" else (0.55, 0.57, 0.63, 1))
 
 <RepeatButton@IconButton>:
     canvas:
@@ -36,6 +37,26 @@
             points: self.center_x - dp(3), self.center_y + dp(3), self.center_x - dp(3), self.center_y + dp(6), self.center_x + dp(6), self.center_y + dp(6), self.center_x + dp(6), self.center_y - dp(3), self.center_x + dp(3), self.center_y - dp(3)
             width: dp(1.1)
 
+<LikeButton@IconButton>:
+    canvas:
+        Line:
+            points: self.center_x - dp(3), self.center_y - dp(6), self.center_x - dp(3), self.center_y + dp(1), self.center_x, self.center_y + dp(7), self.center_x + dp(2.5), self.center_y + dp(6), self.center_x + dp(1.5), self.center_y + dp(2), self.center_x + dp(7), self.center_y + dp(1.5), self.center_x + dp(5), self.center_y - dp(6)
+            close: True
+            width: dp(1.1)
+        Line:
+            points: self.center_x - dp(3), self.center_y + dp(1), self.center_x - dp(6.5), self.center_y + dp(1), self.center_x - dp(6.5), self.center_y - dp(6), self.center_x - dp(3), self.center_y - dp(6)
+            width: dp(1.1)
+
+<DislikeButton@IconButton>:
+    canvas:
+        Line:
+            points: self.center_x - dp(3), self.center_y + dp(6), self.center_x - dp(3), self.center_y - dp(1), self.center_x, self.center_y - dp(7), self.center_x + dp(2.5), self.center_y - dp(6), self.center_x + dp(1.5), self.center_y - dp(2), self.center_x + dp(7), self.center_y - dp(1.5), self.center_x + dp(5), self.center_y + dp(6)
+            close: True
+            width: dp(1.1)
+        Line:
+            points: self.center_x - dp(3), self.center_y - dp(1), self.center_x - dp(6.5), self.center_y - dp(1), self.center_x - dp(6.5), self.center_y + dp(6), self.center_x - dp(3), self.center_y + dp(6)
+            width: dp(1.1)
+
 <ArrowButton@Button>:
     size_hint: None, None
     size: dp(20), dp(22)
@@ -64,6 +85,18 @@
         on_release: root.edit()
     CopyButton:
         on_release: root.copy()
+    LikeButton:
+        active: root.rating == 1
+        on_release: root.rate(1)
+        width: dp(24) if root.rateable else 0
+        opacity: 1 if root.rateable else 0
+        disabled: not root.rateable
+    DislikeButton:
+        active: root.rating == -1
+        on_release: root.rate(-1)
+        width: dp(24) if root.rateable else 0
+        opacity: 1 if root.rateable else 0
+        disabled: not root.rateable
     BoxLayout:
         # переключатель виден, только когда версий несколько
         size_hint_x: None

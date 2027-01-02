@@ -7,6 +7,7 @@ from app.core.gemini import ask_gemini
 from app.core.config import load
 from app.core.openai_api import ask_openai
 from app.core import trace
+from app.core.feedback import feedback_rules
 from app.core.paid import PAID_MODELS, ask_paid
 from app.core.config import emoji_enabled
 from app.core.emoji import remove_emoji
@@ -104,6 +105,7 @@ def generate(history, text, model, status=lambda message: None, stream=lambda te
         name: tool for name, tool in TOOLS.items()
         if (online if name in WEB_NAMES else allowed_files)
     }
+    rules += feedback_rules()
     past = [
         {"role": m["role"], "content": m["content"]}
         for m in history
